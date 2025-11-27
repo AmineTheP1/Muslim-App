@@ -13,6 +13,13 @@ const HomeScreen = ({ navigation }) => {
 
             <View style={styles.menu}>
                 <TouchableOpacity
+                    style={[styles.card, { marginTop: spacing.m }]}
+                    onPress={() => navigation.navigate('QuranList')}
+                >
+                    <Text style={styles.cardTitle}>Al-Quran</Text>
+                    <Text style={styles.cardSubtitle}>Read the Holy Quran</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
                     style={styles.card}
                     onPress={() => navigation.navigate('PrayerTimes')}
                 >
@@ -20,13 +27,6 @@ const HomeScreen = ({ navigation }) => {
                     <Text style={styles.cardSubtitle}>View daily prayer schedule</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
-                    style={[styles.card, { marginTop: spacing.m }]}
-                    onPress={() => navigation.navigate('QuranList')}
-                >
-                    <Text style={styles.cardTitle}>Al-Quran</Text>
-                    <Text style={styles.cardSubtitle}>Read the Holy Quran</Text>
-                </TouchableOpacity>
             </View>
         </Screen>
     );
