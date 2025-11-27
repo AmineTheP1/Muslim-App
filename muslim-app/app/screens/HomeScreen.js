@@ -7,7 +7,7 @@ const HomeScreen = ({ navigation }) => {
     return (
         <Screen style={styles.container}>
             <View style={styles.header}>
-                <Text style={styles.greeting}>Assalamu Alaikum</Text>
+                <Text style={styles.greeting}>السلام عليكم</Text>
                 <Text style={styles.title}>Muslim App</Text>
             </View>
 
