@@ -76,39 +76,6 @@ class PrayerService {
 
         const hours = Math.floor(diff / (1000 * 60 * 60));
         const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-
-        return { hours, minutes, seconds, totalMilliseconds: diff };
-    }
-
-    /**
-     * Get Hijri date
-     */
-    static getHijriDate(date = new Date()) {
-        const hijri = new HijriDate(date);
-        return {
-            day: hijri.getDate(),
-            month: hijri.getMonth() + 1,
-            year: hijri.getFullYear(),
-            monthName: this.getHijriMonthName(hijri.getMonth()),
-            formatted: `${hijri.getDate()} ${this.getHijriMonthName(hijri.getMonth())} ${hijri.getFullYear()} AH`,
-        };
-    }
-
-    static getHijriMonthName(month) {
-        const months = [
-            'Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Thani',
-            'Jumada al-Awwal', 'Jumada al-Thani', 'Rajab', 'Shaban',
-            'Ramadan', 'Shawwal', 'Dhul-Qadah', 'Dhul-Hijjah'
-        ];
-        return months[month];
-    }
-
-    /**
-     * Format time for display
-     */
-    static formatTime(date, use24Hour = false) {
-        const hours = date.getHours();
         const minutes = date.getMinutes();
 
         if (use24Hour) {
@@ -118,6 +85,21 @@ class PrayerService {
         const period = hours >= 12 ? 'PM' : 'AM';
         const displayHours = hours % 12 || 12;
         return `${displayHours}:${minutes.toString().padStart(2, '0')} ${period}`;
+    }
+
+    /**
+     * Get Arabic prayer name
+     */
+    static getArabicPrayerName(englishName) {
+        const arabicNames = {
+            'fajr': 'الفجر',
+            'sunrise': 'الشروق',
+            'dhuhr': 'الظهر',
+            'asr': 'العصر',
+            'maghrib': 'المغرب',
+            'isha': 'العشاء',
+        };
+        return arabicNames[englishName.toLowerCase()] || englishName;
     }
 }
 
