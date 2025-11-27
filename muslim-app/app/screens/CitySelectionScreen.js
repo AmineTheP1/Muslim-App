@@ -8,6 +8,16 @@ import StorageService from '../services/StorageService';
 // A small list of major cities for demonstration
 // In a real app, this would come from an API or a larger local database
 const MAJOR_CITIES = [
+    { city: 'Casablanca', country: 'Morocco', latitude: 33.5731, longitude: -7.5898 },
+    { city: 'Rabat', country: 'Morocco', latitude: 34.0209, longitude: -6.8416 },
+    { city: 'Fes', country: 'Morocco', latitude: 34.0331, longitude: -5.0003 },
+    { city: 'Marrakech', country: 'Morocco', latitude: 31.6295, longitude: -7.9811 },
+    { city: 'Tangier', country: 'Morocco', latitude: 35.7595, longitude: -5.8340 },
+    { city: 'Agadir', country: 'Morocco', latitude: 30.4278, longitude: -9.5981 },
+    { city: 'Meknes', country: 'Morocco', latitude: 33.8935, longitude: -5.5547 },
+    { city: 'Oujda', country: 'Morocco', latitude: 34.6814, longitude: -1.9076 },
+    { city: 'Kenitra', country: 'Morocco', latitude: 34.2610, longitude: -6.5802 },
+    { city: 'Tetouan', country: 'Morocco', latitude: 35.5785, longitude: -5.3684 },
     { city: 'Mecca', country: 'Saudi Arabia', latitude: 21.4225, longitude: 39.8262 },
     { city: 'Medina', country: 'Saudi Arabia', latitude: 24.5247, longitude: 39.5692 },
     { city: 'London', country: 'United Kingdom', latitude: 51.5074, longitude: -0.1278 },
@@ -30,7 +40,6 @@ const MAJOR_CITIES = [
     { city: 'Manama', country: 'Bahrain', latitude: 26.2285, longitude: 50.5860 },
     { city: 'Tunis', country: 'Tunisia', latitude: 36.8065, longitude: 10.1815 },
     { city: 'Algiers', country: 'Algeria', latitude: 36.7538, longitude: 3.0588 },
-    { city: 'Rabat', country: 'Morocco', latitude: 34.0209, longitude: -6.8416 },
     { city: 'Berlin', country: 'Germany', latitude: 52.5200, longitude: 13.4050 },
     { city: 'Toronto', country: 'Canada', latitude: 43.6532, longitude: -79.3832 },
     { city: 'Sydney', country: 'Australia', latitude: -33.8688, longitude: 151.2093 },

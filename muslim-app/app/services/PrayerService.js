@@ -1,5 +1,4 @@
 import { Coordinates, CalculationMethod, PrayerTimes, Prayer, Qibla } from 'adhan';
-import HijriDate from 'hijri-date';
 
 class PrayerService {
     // Available calculation methods
@@ -59,11 +58,22 @@ class PrayerService {
     static getNextPrayer(latitude, longitude) {
         const coordinates = new Coordinates(latitude, longitude);
         const params = CalculationMethod.NorthAmerica();
-        const prayerTimes = new PrayerTimes(coordinates, new Date(), params);
+        let date = new Date();
+        let prayerTimes = new PrayerTimes(coordinates, date, params);
+        let next = prayerTimes.nextPrayer();
+        let nextTime = prayerTimes.timeForPrayer(next);
+
+        // If next prayer is None (after Isha), get Fajr for tomorrow
+        if (next === 'none') {
+            date.setDate(date.getDate() + 1);
+            prayerTimes = new PrayerTimes(coordinates, date, params);
+            next = 'fajr';
+            nextTime = prayerTimes.fajr;
+        }
 
         return {
-            name: prayerTimes.nextPrayer(),
-            time: prayerTimes.timeForPrayer(prayerTimes.nextPrayer()),
+            name: next,
+            time: nextTime,
         };
     }
 
@@ -72,7 +82,14 @@ class PrayerService {
      */
     static getTimeUntilNextPrayer(nextPrayerTime) {
         const now = new Date();
-        const diff = nextPrayerTime - now;
+        let diff = nextPrayerTime - now;
+
+        // If diff is negative, it means next prayer is tomorrow (handled in getNextPrayer, but safety check)
+        if (diff < 0) {
+            // This shouldn't happen if getNextPrayer returns tomorrow's time, 
+            // but if it does, we add 24 hours
+            diff += 24 * 60 * 60 * 1000;
+        }
 
         const hours = Math.floor(diff / (1000 * 60 * 60));
         const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
@@ -82,52 +99,34 @@ class PrayerService {
     }
 
     /**
+<<<<<<< HEAD
      * Get Hijri date with Arabic month names
+=======
+     * Get Hijri date using Intl.DateTimeFormat (Umm Al Qura)
+>>>>>>> dev
      */
     static getHijriDate(date = new Date()) {
         try {
-            const hijri = new HijriDate(date);
-            const day = hijri.getDate();
-            const month = hijri.getMonth();
-            const year = hijri.getFullYear();
+            // Use Intl.DateTimeFormat with islamic-umalqura calendar
+            const options = {
+                calendar: 'islamic-umalqura',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                weekday: 'long'
+            };
+            const formatter = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', options);
+            const formattedDate = formatter.format(date);
 
             return {
-                day: day,
-                month: month + 1,
-                year: year,
-                monthName: this.getHijriMonthName(month),
-                monthNameArabic: this.getHijriMonthNameArabic(month),
-                formatted: `${day} ${this.getHijriMonthNameArabic(month)} ${year} هـ`,
+                formatted: formattedDate + ' هـ'
             };
         } catch (error) {
             console.error('Error getting Hijri date:', error);
             return {
-                day: 1,
-                month: 1,
-                year: 1446,
-                monthName: 'Muharram',
-                monthNameArabic: 'محرم',
-                formatted: '1 محرم 1446 هـ',
+                formatted: 'التاريخ الهجري غير متاح'
             };
         }
-    }
-
-    static getHijriMonthName(month) {
-        const months = [
-            'Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Thani',
-            'Jumada al-Awwal', 'Jumada al-Thani', 'Rajab', 'Shaban',
-            'Ramadan', 'Shawwal', 'Dhul-Qadah', 'Dhul-Hijjah'
-        ];
-        return months[month];
-    }
-
-    static getHijriMonthNameArabic(month) {
-        const months = [
-            'محرم', 'صفر', 'ربيع الأول', 'ربيع الثاني',
-            'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان',
-            'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'
-        ];
-        return months[month];
     }
 
     static getArabicWeekday(date = new Date()) {

@@ -145,15 +145,20 @@ const PrayerTimesScreen = ({ navigation }) => {
                     <View style={styles.dateCard}>
                         <Text style={styles.hijriDate}>{hijriDate.formatted}</Text>
                         <Text style={styles.gregorianDate}>
-                            {PrayerService.getArabicWeekday(new Date())}
+                            {new Date().toLocaleDateString('en-US', {
+                                weekday: 'long',
+                                year: 'numeric',
+                                month: 'long',
+                                day: 'numeric'
+                            })}
                         </Text>
                     </View>
                 )}
 
                 {/* Next Prayer Countdown */}
-                {nextPrayer && timeRemaining && timeRemaining.totalMilliseconds > 0 && (
+                {nextPrayer && timeRemaining && (
                     <View style={styles.countdownCard}>
-                        <Text style={styles.countdownLabel}>Next Prayer: {nextPrayer.name}</Text>
+                        <Text style={styles.countdownLabel}>Next Prayer: {PrayerService.getArabicPrayerName(nextPrayer.name)}</Text>
                         <Text style={styles.countdownTime}>
                             {String(timeRemaining.hours).padStart(2, '0')}:
                             {String(timeRemaining.minutes).padStart(2, '0')}:
