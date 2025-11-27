@@ -1,0 +1,79 @@
+{
+  "surahs": [
+    {
+      "number": 1,
+      "name": "سُورَةُ ٱلْفَاتِحَةِ",
+      "englishName": "Al-Fatiha",
+      "englishNameTranslation": "The Opening",
+      "numberOfAyahs": 7,
+      "revelationType": "Meccan"
+    },
+    {
+      "number": 2,
+      "name": "سُورَةُ البَقَرَةِ",
+      "englishName": "Al-Baqarah",
+      "englishNameTranslation": "The Cow",
+      "numberOfAyahs": 286,
+      "revelationType": "Medinan"
+    },
+    {
+      "number": 3,
+      "name": "سُورَةُ آلِ عِمْرَانَ",
+      "englishName": "Aal-i-Imraan",
+      "englishNameTranslation": "The Family of Imraan",
+      "numberOfAyahs": 200,
+      "revelationType": "Medinan"
+    }
+  ],
+  "ayahs": [
+    {
+      "surahNumber": 1,
+      "numberInSurah": 1,
+      "text": "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ",
+      "number": 1,
+      "juz": 1
+    },
+    {
+      "surahNumber": 1,
+      "numberInSurah": 2,
+      "text": "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ",
+      "number": 2,
+      "juz": 1
+    },
+    {
+      "surahNumber": 1,
+      "numberInSurah": 3,
+      "text": "ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ",
+      "number": 3,
+      "juz": 1
+    },
+    {
+      "surahNumber": 1,
+      "numberInSurah": 4,
+      "text": "مَـٰلِكِ يَوْمِ ٱلدِّينِ",
+      "number": 4,
+      "juz": 1
+    },
+    {
+      "surahNumber": 1,
+      "numberInSurah": 5,
+      "text": "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ",
+      "number": 5,
+      "juz": 1
+    },
+    {
+      "surahNumber": 1,
+      "numberInSurah": 6,
+      "text": "ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ",
+      "number": 6,
+      "juz": 1
+    },
+    {
+      "surahNumber": 1,
+      "numberInSurah": 7,
+      "text": "صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ ٱلْمَغْضُوبِ عَلَيْهِمْ وَلَا ٱلضَّالِّينَ",
+      "number": 7,
+      "juz": 1
+    }
+  ]
+}
