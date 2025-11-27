@@ -1,4 +1,3 @@
-```javascript
 import React, { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Screen from '../components/Screen';
@@ -105,4 +104,4 @@ const styles = StyleSheet.create({
 });
 
 export default QuranListScreen;
-```
+
