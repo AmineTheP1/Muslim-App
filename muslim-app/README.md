@@ -42,7 +42,7 @@ A beautiful, offline-first React Native mobile application for Muslims, featurin
 
 1. Clone the repository:
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/AmineTheP1/Muslim-App
 cd muslim-app
 ```
 
