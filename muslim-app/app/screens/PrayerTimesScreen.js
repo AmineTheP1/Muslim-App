@@ -68,9 +68,6 @@ const PrayerTimesScreen = ({ navigation }) => {
             );
             setNextPrayer(next);
 
-            // Notifications are NOT scheduled here - they should be scheduled once per day
-            // in a background task or at app startup, not every time this screen loads
-
         } catch (error) {
             console.error('Error loading prayer times:', error);
         } finally {
@@ -125,147 +122,163 @@ const PrayerTimesScreen = ({ navigation }) => {
                 {/* Location Header */}
                 <View style={styles.header}>
                     <View>
-                        {nextPrayer && timeRemaining && timeRemaining.totalMilliseconds > 0 && (
-                            <View style={styles.countdownCard}>
-                                <Text style={styles.countdownLabel}>Next Prayer: {nextPrayer.name}</Text>
-                                <Text style={styles.countdownTime}>
-                                    {String(timeRemaining.hours).padStart(2, '0')}:
-                                    {String(timeRemaining.minutes).padStart(2, '0')}:
-                                    {String(timeRemaining.seconds).padStart(2, '0')}
-                                </Text>
-                            </View>
-                        )}
+                        <Text style={styles.cityName}>{location?.city}</Text>
+                        <Text style={styles.countryName}>{location?.country}</Text>
+                    </View>
+                </View>
 
-                        {/* Prayer Times List */}
-                        {prayerTimes && (
-                            <View style={styles.timesCard}>
-                                {renderPrayerTime('Fajr', prayerTimes.fajr, nextPrayer?.name === 'fajr')}
-                                {renderPrayerTime('Sunrise', prayerTimes.sunrise)}
-                                {renderPrayerTime('Dhuhr', prayerTimes.dhuhr, nextPrayer?.name === 'dhuhr')}
-                                {renderPrayerTime('Asr', prayerTimes.asr, nextPrayer?.name === 'asr')}
-                                {renderPrayerTime('Maghrib', prayerTimes.maghrib, nextPrayer?.name === 'maghrib')}
-                                {renderPrayerTime('Isha', prayerTimes.isha, nextPrayer?.name === 'isha')}
-                            </View>
-                        )}
-                    </ScrollView>
-                </Screen>
-                );
+                {/* Hijri Date */}
+                {hijriDate && (
+                    <View style={styles.dateCard}>
+                        <Text style={styles.hijriDate}>{hijriDate.formatted}</Text>
+                        <Text style={styles.gregorianDate}>
+                            {PrayerService.getArabicWeekday(new Date())}
+                        </Text>
+                    </View>
+                )}
+
+                {/* Next Prayer Countdown */}
+                {nextPrayer && timeRemaining && timeRemaining.totalMilliseconds > 0 && (
+                    <View style={styles.countdownCard}>
+                        <Text style={styles.countdownLabel}>Next Prayer: {nextPrayer.name}</Text>
+                        <Text style={styles.countdownTime}>
+                            {String(timeRemaining.hours).padStart(2, '0')}:
+                            {String(timeRemaining.minutes).padStart(2, '0')}:
+                            {String(timeRemaining.seconds).padStart(2, '0')}
+                        </Text>
+                    </View>
+                )}
+
+                {/* Prayer Times List */}
+                {prayerTimes && (
+                    <View style={styles.timesCard}>
+                        {renderPrayerTime('Fajr', prayerTimes.fajr, nextPrayer?.name === 'fajr')}
+                        {renderPrayerTime('Sunrise', prayerTimes.sunrise)}
+                        {renderPrayerTime('Dhuhr', prayerTimes.dhuhr, nextPrayer?.name === 'dhuhr')}
+                        {renderPrayerTime('Asr', prayerTimes.asr, nextPrayer?.name === 'asr')}
+                        {renderPrayerTime('Maghrib', prayerTimes.maghrib, nextPrayer?.name === 'maghrib')}
+                        {renderPrayerTime('Isha', prayerTimes.isha, nextPrayer?.name === 'isha')}
+                    </View>
+                )}
+            </ScrollView>
+        </Screen>
+    );
 };
 
-                const styles = StyleSheet.create({
-                    container: {
-                    flex: 1,
-                backgroundColor: colors.background,
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: colors.background,
     },
-                loadingContainer: {
-                    flex: 1,
-                justifyContent: 'center',
-                alignItems: 'center',
-                marginTop: spacing.xxl,
+    loadingContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginTop: spacing.xxl,
     },
-                loadingText: {
-                    textAlign: 'center',
-                marginTop: spacing.m,
-                fontSize: typography.fontSize.m,
-                color: colors.textSecondary,
+    loadingText: {
+        textAlign: 'center',
+        marginTop: spacing.m,
+        fontSize: typography.fontSize.m,
+        color: colors.textSecondary,
     },
-                header: {
-                    flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: spacing.m,
-                backgroundColor: colors.primary,
+    header: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        padding: spacing.m,
+        backgroundColor: colors.primary,
     },
-                cityName: {
-                    fontSize: typography.fontSize.xl,
-                fontWeight: 'bold',
-                color: colors.white,
+    cityName: {
+        fontSize: typography.fontSize.xl,
+        fontWeight: 'bold',
+        color: colors.white,
     },
-                countryName: {
-                    fontSize: typography.fontSize.s,
-                color: colors.white,
-                opacity: 0.8,
+    countryName: {
+        fontSize: typography.fontSize.s,
+        color: colors.white,
+        opacity: 0.8,
     },
-                dateCard: {
-                    backgroundColor: colors.secondary,
-                padding: spacing.m,
-                margin: spacing.m,
-                borderRadius: spacing.s,
-                alignItems: 'center',
+    dateCard: {
+        backgroundColor: colors.secondary,
+        padding: spacing.m,
+        margin: spacing.m,
+        borderRadius: spacing.s,
+        alignItems: 'center',
     },
-                hijriDate: {
-                    fontSize: typography.fontSize.l,
-                fontWeight: 'bold',
-                color: colors.primary,
-                marginBottom: spacing.xs,
+    hijriDate: {
+        fontSize: typography.fontSize.l,
+        fontWeight: 'bold',
+        color: colors.primary,
+        marginBottom: spacing.xs,
     },
-                gregorianDate: {
-                    fontSize: typography.fontSize.s,
-                color: colors.textSecondary,
+    gregorianDate: {
+        fontSize: typography.fontSize.m,
+        color: colors.textSecondary,
     },
-                countdownCard: {
-                    backgroundColor: colors.primary,
-                padding: spacing.l,
-                margin: spacing.m,
-                borderRadius: spacing.m,
-                alignItems: 'center',
+    countdownCard: {
+        backgroundColor: colors.primary,
+        padding: spacing.l,
+        margin: spacing.m,
+        borderRadius: spacing.m,
+        alignItems: 'center',
     },
-                countdownLabel: {
-                    fontSize: typography.fontSize.m,
-                color: colors.white,
-                marginBottom: spacing.s,
+    countdownLabel: {
+        fontSize: typography.fontSize.m,
+        color: colors.white,
+        marginBottom: spacing.s,
     },
-                countdownTime: {
-                    fontSize: 40,
-                fontWeight: 'bold',
-                color: colors.white,
-                fontFamily: 'monospace',
+    countdownTime: {
+        fontSize: 40,
+        fontWeight: 'bold',
+        color: colors.white,
+        fontFamily: 'monospace',
     },
-                timesCard: {
-                    backgroundColor: colors.white,
-                margin: spacing.m,
-                borderRadius: spacing.m,
-                padding: spacing.m,
+    timesCard: {
+        backgroundColor: colors.white,
+        margin: spacing.m,
+        borderRadius: spacing.m,
+        padding: spacing.m,
     },
-                prayerRow: {
-                    flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                paddingVertical: spacing.m,
-                borderBottomWidth: 1,
-                borderBottomColor: colors.border,
+    prayerRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingVertical: spacing.m,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.border,
     },
-                nextPrayerRow: {
-                    backgroundColor: colors.secondary,
-                marginHorizontal: -spacing.m,
-                paddingHorizontal: spacing.m,
-                borderRadius: spacing.s,
+    nextPrayerRow: {
+        backgroundColor: colors.secondary,
+        marginHorizontal: -spacing.m,
+        paddingHorizontal: spacing.m,
+        borderRadius: spacing.s,
     },
-                prayerNameContainer: {
-                    flexDirection: 'column',
+    prayerNameContainer: {
+        flexDirection: 'column',
     },
-                prayerNameArabic: {
-                    fontSize: typography.fontSize.l,
-                color: colors.text,
-                fontWeight: 'bold',
+    prayerNameArabic: {
+        fontSize: typography.fontSize.l,
+        color: colors.text,
+        fontWeight: 'bold',
     },
-                prayerNameEnglish: {
-                    fontSize: typography.fontSize.xs,
-                color: colors.textSecondary,
-                marginTop: 2,
+    prayerNameEnglish: {
+        fontSize: typography.fontSize.xs,
+        color: colors.textSecondary,
+        marginTop: 2,
     },
-                prayerTime: {
-                    fontSize: typography.fontSize.l,
-                color: colors.text,
-                fontWeight: 'bold',
+    prayerTime: {
+        fontSize: typography.fontSize.l,
+        color: colors.text,
+        fontWeight: 'bold',
     },
-                nextPrayerText: {
-                    color: colors.primary,
+    nextPrayerText: {
+        color: colors.primary,
     },
-                nextPrayerTextSecondary: {
-                    color: colors.primary,
-                opacity: 0.7,
+    nextPrayerTextSecondary: {
+        color: colors.primary,
+        opacity: 0.7,
     },
 });
 
-                export default PrayerTimesScreen;
+export default PrayerTimesScreen;

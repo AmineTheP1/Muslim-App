@@ -76,15 +76,87 @@ class PrayerService {
 
         const hours = Math.floor(diff / (1000 * 60 * 60));
         const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-        const minutes = date.getMinutes();
+        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+        return { hours, minutes, seconds, totalMilliseconds: diff };
+    }
+
+    /**
+     * Get Hijri date with Arabic month names
+     */
+    static getHijriDate(date = new Date()) {
+        try {
+            const hijri = new HijriDate(date);
+            const day = hijri.getDate();
+            const month = hijri.getMonth();
+            const year = hijri.getFullYear();
+
+            return {
+                day: day,
+                month: month + 1,
+                year: year,
+                monthName: this.getHijriMonthName(month),
+                monthNameArabic: this.getHijriMonthNameArabic(month),
+                formatted: `${day} ${this.getHijriMonthNameArabic(month)} ${year} هـ`,
+            };
+        } catch (error) {
+            console.error('Error getting Hijri date:', error);
+            return {
+                day: 1,
+                month: 1,
+                year: 1446,
+                monthName: 'Muharram',
+                monthNameArabic: 'محرم',
+                formatted: '1 محرم 1446 هـ',
+            };
+        }
+    }
+
+    static getHijriMonthName(month) {
+        const months = [
+            'Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Thani',
+            'Jumada al-Awwal', 'Jumada al-Thani', 'Rajab', 'Shaban',
+            'Ramadan', 'Shawwal', 'Dhul-Qadah', 'Dhul-Hijjah'
+        ];
+        return months[month];
+    }
+
+    static getHijriMonthNameArabic(month) {
+        const months = [
+            'محرم', 'صفر', 'ربيع الأول', 'ربيع الثاني',
+            'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان',
+            'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'
+        ];
+        return months[month];
+    }
+
+    static getArabicWeekday(date = new Date()) {
+        const weekdays = [
+            'الأحد',    // Sunday
+            'الإثنين',  // Monday
+            'الثلاثاء', // Tuesday
+            'الأربعاء', // Wednesday
+            'الخميس',   // Thursday
+            'الجمعة',   // Friday
+            'السبت'     // Saturday
+        ];
+        return weekdays[date.getDay()];
+    }
+
+    /**
+     * Format time for display - defaults to 24-hour format
+     */
+    static formatTime(date, use24Hour = true) {
+        const hours = date.getHours();
+        const mins = date.getMinutes();
 
         if (use24Hour) {
-            return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+            return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
         }
 
         const period = hours >= 12 ? 'PM' : 'AM';
         const displayHours = hours % 12 || 12;
-        return `${displayHours}:${minutes.toString().padStart(2, '0')} ${period}`;
+        return `${displayHours}:${mins.toString().padStart(2, '0')} ${period}`;
     }
 
     /**
