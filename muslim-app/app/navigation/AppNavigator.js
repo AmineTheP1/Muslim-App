@@ -5,6 +5,7 @@ import HomeScreen from '../screens/HomeScreen';
 import QuranListScreen from '../screens/QuranListScreen';
 import QuranReaderScreen from '../screens/QuranReaderScreen';
 import PrayerTimesScreen from '../screens/PrayerTimesScreen';
+import CitySelectionScreen from '../screens/CitySelectionScreen';
 import { colors } from '../styles/theme';
 
 const Stack = createStackNavigator();
@@ -43,6 +44,11 @@ const AppNavigator = () => {
                     name="PrayerTimes"
                     component={PrayerTimesScreen}
                     options={{ title: 'Prayer Times' }}
+                />
+                <Stack.Screen
+                    name="CitySelection"
+                    component={CitySelectionScreen}
+                    options={{ title: 'Select City' }}
                 />
             </Stack.Navigator>
         </NavigationContainer>
