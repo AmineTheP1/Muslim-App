@@ -1,5 +1,4 @@
 import { Coordinates, CalculationMethod, PrayerTimes, Prayer, Qibla } from 'adhan';
-import HijriDate from 'hijri-date';
 
 class PrayerService {
     // Available calculation methods
@@ -100,56 +99,30 @@ class PrayerService {
     }
 
     /**
-     * Get Hijri date
+     * Get Hijri date using Intl.DateTimeFormat (Umm Al Qura)
      */
     static getHijriDate(date = new Date()) {
         try {
-            const hijri = new HijriDate(date);
-            const day = hijri.getDate();
-            const month = hijri.getMonth();
-            // Fix for undefined year - try getFullYear, then year property, then estimate
-            const year = hijri.getFullYear() || hijri.year || ((date.getFullYear() - 622) * 1.03);
-
-            const weekday = this.getArabicWeekday(date);
-            const monthName = this.getHijriMonthNameArabic(month);
+            // Use Intl.DateTimeFormat with islamic-umalqura calendar
+            const options = {
+                calendar: 'islamic-umalqura',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                weekday: 'long'
+            };
+            const formatter = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', options);
+            const formattedDate = formatter.format(date);
 
             return {
-                day: day,
-                month: month + 1,
-                year: year,
-                monthName: this.getHijriMonthName(month),
-                monthNameArabic: monthName,
-                formatted: `${weekday} ${day} ${monthName} ${Math.floor(year)} هـ`,
+                formatted: formattedDate + ' هـ'
             };
         } catch (error) {
             console.error('Error getting Hijri date:', error);
             return {
-                day: 1,
-                month: 1,
-                year: 1446,
-                monthName: 'Muharram',
-                monthNameArabic: 'محرم',
-                formatted: 'الخميس 1 محرم 1446 هـ',
+                formatted: 'التاريخ الهجري غير متاح'
             };
         }
-    }
-
-    static getHijriMonthName(month) {
-        const months = [
-            'Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Thani',
-            'Jumada al-Awwal', 'Jumada al-Thani', 'Rajab', 'Shaban',
-            'Ramadan', 'Shawwal', 'Dhul-Qadah', 'Dhul-Hijjah'
-        ];
-        return months[month];
-    }
-
-    static getHijriMonthNameArabic(month) {
-        const months = [
-            'محرم', 'صفر', 'ربيع الأول', 'ربيع الثاني',
-            'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان',
-            'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'
-        ];
-        return months[month];
     }
 
     static getArabicWeekday(date = new Date()) {
