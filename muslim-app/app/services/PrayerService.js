@@ -85,14 +85,25 @@ class PrayerService {
      * Get Hijri date
      */
     static getHijriDate(date = new Date()) {
-        const hijri = new HijriDate(date);
-        return {
-            day: hijri.getDate(),
-            month: hijri.getMonth() + 1,
-            year: hijri.getFullYear(),
-            monthName: this.getHijriMonthName(hijri.getMonth()),
-            formatted: `${hijri.getDate()} ${this.getHijriMonthName(hijri.getMonth())} ${hijri.getFullYear()} AH`,
-        };
+        try {
+            const hijri = new HijriDate(date);
+            return {
+                day: hijri.getDate(),
+                month: hijri.getMonth() + 1,
+                year: hijri.getFullYear(),
+                monthName: this.getHijriMonthName(hijri.getMonth()),
+                formatted: `${hijri.getDate()} ${this.getHijriMonthName(hijri.getMonth())} ${hijri.getFullYear()} H`,
+            };
+        } catch (error) {
+            console.error('Error getting Hijri date:', error);
+            return {
+                day: 1,
+                month: 1,
+                year: 1446,
+                monthName: 'Muharram',
+                formatted: '1 Muharram 1446 H',
+            };
+        }
     }
 
     static getHijriMonthName(month) {
@@ -105,9 +116,9 @@ class PrayerService {
     }
 
     /**
-     * Format time for display
+     * Format time for display - defaults to 24-hour format
      */
-    static formatTime(date, use24Hour = false) {
+    static formatTime(date, use24Hour = true) {
         const hours = date.getHours();
         const minutes = date.getMinutes();
 
@@ -118,6 +129,21 @@ class PrayerService {
         const period = hours >= 12 ? 'PM' : 'AM';
         const displayHours = hours % 12 || 12;
         return `${displayHours}:${minutes.toString().padStart(2, '0')} ${period}`;
+    }
+
+    /**
+     * Get Arabic prayer name
+     */
+    static getArabicPrayerName(englishName) {
+        const arabicNames = {
+            'fajr': 'الفجر',
+            'sunrise': 'الشروق',
+            'dhuhr': 'الظهر',
+            'asr': 'العصر',
+            'maghrib': 'المغرب',
+            'isha': 'العشاء',
+        };
+        return arabicNames[englishName.toLowerCase()] || englishName;
     }
 }
 
