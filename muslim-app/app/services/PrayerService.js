@@ -87,12 +87,17 @@ class PrayerService {
     static getHijriDate(date = new Date()) {
         try {
             const hijri = new HijriDate(date);
+            const day = hijri.getDate();
+            const month = hijri.getMonth();
+            const year = hijri.getFullYear();
+
             return {
-                day: hijri.getDate(),
-                month: hijri.getMonth() + 1,
-                year: hijri.getFullYear(),
-                monthName: this.getHijriMonthName(hijri.getMonth()),
-                formatted: `${hijri.getDate()} ${this.getHijriMonthName(hijri.getMonth())} ${hijri.getFullYear()} H`,
+                day: day,
+                month: month + 1,
+                year: year,
+                monthName: this.getHijriMonthName(month),
+                monthNameArabic: this.getHijriMonthNameArabic(month),
+                formatted: `${day} ${this.getHijriMonthNameArabic(month)} ${year} هـ`,
             };
         } catch (error) {
             console.error('Error getting Hijri date:', error);
@@ -101,7 +106,8 @@ class PrayerService {
                 month: 1,
                 year: 1446,
                 monthName: 'Muharram',
-                formatted: '1 Muharram 1446 H',
+                monthNameArabic: 'محرم',
+                formatted: '1 محرم 1446 هـ',
             };
         }
     }
@@ -113,6 +119,28 @@ class PrayerService {
             'Ramadan', 'Shawwal', 'Dhul-Qadah', 'Dhul-Hijjah'
         ];
         return months[month];
+    }
+
+    static getHijriMonthNameArabic(month) {
+        const months = [
+            'محرم', 'صفر', 'ربيع الأول', 'ربيع الثاني',
+            'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان',
+            'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'
+        ];
+        return months[month];
+    }
+
+    static getArabicWeekday(date = new Date()) {
+        const weekdays = [
+            'الأحد',    // Sunday
+            'الإثنين',  // Monday
+            'الثلاثاء', // Tuesday
+            'الأربعاء', // Wednesday
+            'الخميس',   // Thursday
+            'الجمعة',   // Friday
+            'السبت'     // Saturday
+        ];
+        return weekdays[date.getDay()];
     }
 
     /**

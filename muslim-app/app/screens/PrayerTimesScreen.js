@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator, TouchableOpacity } from 'react-native';
 import Screen from '../components/Screen';
 import { colors, spacing, typography } from '../styles/theme';
 import PrayerService from '../services/PrayerService';
@@ -18,10 +18,19 @@ const PrayerTimesScreen = ({ navigation }) => {
     useEffect(() => {
         loadPrayerTimes();
 
+        // Add focus listener to reload when returning from CitySelection
+        const unsubscribe = navigation.addListener('focus', () => {
+            loadPrayerTimes();
+        });
+
         // Update countdown every second
         const interval = setInterval(updateCountdown, 1000);
-        return () => clearInterval(interval);
-    }, []);
+
+        return () => {
+            clearInterval(interval);
+            unsubscribe();
+        };
+    }, [navigation]);
 
     const loadPrayerTimes = async () => {
         try {
@@ -123,24 +132,23 @@ const PrayerTimesScreen = ({ navigation }) => {
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
             >
                 {/* Location Header */}
-                <View style={styles.header}>
+                <TouchableOpacity
+                    style={styles.header}
+                    onPress={() => navigation.navigate('CitySelection')}
+                >
                     <View>
                         <Text style={styles.cityName}>{location?.city}</Text>
                         <Text style={styles.countryName}>{location?.country}</Text>
                     </View>
-                </View>
+                    <Text style={styles.changeLocationText}>Change</Text>
+                </TouchableOpacity>
 
                 {/* Hijri Date */}
                 {hijriDate && (
                     <View style={styles.dateCard}>
                         <Text style={styles.hijriDate}>{hijriDate.formatted}</Text>
                         <Text style={styles.gregorianDate}>
-                            {new Date().toLocaleDateString('en-US', {
-                                weekday: 'long',
-                                year: 'numeric',
-                                month: 'long',
-                                day: 'numeric'
-                            })}
+                            {PrayerService.getArabicWeekday(new Date())}
                         </Text>
                     </View>
                 )}
@@ -206,6 +214,15 @@ const styles = StyleSheet.create({
         fontSize: typography.fontSize.s,
         color: colors.white,
         opacity: 0.8,
+    },
+    changeLocationText: {
+        color: colors.white,
+        fontSize: typography.fontSize.s,
+        fontWeight: 'bold',
+        backgroundColor: 'rgba(255,255,255,0.2)',
+        paddingHorizontal: spacing.s,
+        paddingVertical: spacing.xs,
+        borderRadius: spacing.s,
     },
     dateCard: {
         backgroundColor: colors.secondary,
