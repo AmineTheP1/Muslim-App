@@ -95,7 +95,6 @@ const styles = StyleSheet.create({
   arabicName: {
     fontSize: typography.fontSize.l,
     color: colors.primary,
-    fontFamily: typography.fontFamily.arabic,
   },
   details: {
     fontSize: typography.fontSize.xs,

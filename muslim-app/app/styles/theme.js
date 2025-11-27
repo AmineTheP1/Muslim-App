@@ -23,13 +23,6 @@ export const spacing = {
 };
 
 export const typography = {
-  // We will use default system fonts for now, but this setup allows easy swapping
-  fontFamily: {
-    regular: 'System',
-    medium: 'System',
-    bold: 'System',
-    arabic: 'System', // Placeholder for Arabic font
-  },
   fontSize: {
     xs: 12,
     s: 14,

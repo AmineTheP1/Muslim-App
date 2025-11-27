@@ -5,7 +5,7 @@ import { colors } from '../styles/theme';
 const Screen = ({ children, style, backgroundColor = colors.background }) => {
     return (
         <SafeAreaView style={[styles.screen, { backgroundColor }]}>
-            <StatusBar barStyle="dark-content" backgroundColor={backgroundColor} />
+            <StatusBar barStyle="dark-content" />
             <View style={[styles.view, style]}>
                 {children}
             </View>
@@ -24,3 +24,4 @@ const styles = StyleSheet.create({
 });
 
 export default Screen;
+
