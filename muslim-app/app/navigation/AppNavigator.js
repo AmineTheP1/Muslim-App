@@ -4,6 +4,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import HomeScreen from '../screens/HomeScreen';
 import QuranListScreen from '../screens/QuranListScreen';
 import QuranReaderScreen from '../screens/QuranReaderScreen';
+import PrayerTimesScreen from '../screens/PrayerTimesScreen';
 import { colors } from '../styles/theme';
 
 const Stack = createStackNavigator();
@@ -37,6 +38,11 @@ const AppNavigator = () => {
                     name="QuranReader"
                     component={QuranReaderScreen}
                     options={{ title: 'Read' }}
+                />
+                <Stack.Screen
+                    name="PrayerTimes"
+                    component={PrayerTimesScreen}
+                    options={{ title: 'Prayer Times' }}
                 />
             </Stack.Navigator>
         </NavigationContainer>
