@@ -33,7 +33,7 @@ const QuranReaderScreen = ({ route, navigation }) => {
         <Screen style={styles.container}>
             {surah.number !== 1 && surah.number !== 9 && (
                 <View style={styles.header}>
-                    <Text style={styles.bismillah}>بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</Text>
+                    <Text style={styles.bismillah}>بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</Text>
                 </View>
             )}
             <FlatList
@@ -48,62 +48,7 @@ const QuranReaderScreen = ({ route, navigation }) => {
 
 const styles = StyleSheet.create({
     container: {
-        backgroundColor: colors.secondary, // Softer background for reading
-    },
-    header: {
-        alignItems: 'center',
-        padding: spacing.m,
-        import React, { useEffect, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
-import Screen from '../components/Screen';
-import { getAyahsBySurah } from '../services/QuranService';
-import { colors, spacing, typography } from '../styles/theme';
-
-const QuranReaderScreen = ({ route, navigation }) => {
-    const { surah } = route.params;
-    const [ayahs, setAyahs] = useState([]);
-
-    useEffect(() => {
-        navigation.setOptions({ title: surah.englishName });
-        loadAyahs();
-    }, [surah]);
-
-    const loadAyahs = async () => {
-        const data = await getAyahsBySurah(surah.number);
-        setAyahs(data);
-    };
-
-    const renderItem = ({ item }) => (
-        <View style={styles.ayahContainer}>
-            <View style={styles.ayahHeader}>
-                <View style={styles.numberBadge}>
-                    <Text style={styles.number}>{item.numberInSurah}</Text>
-                </View>
-            </View>
-            <Text style={styles.arabicText}>{item.text}</Text>
-        </View>
-    );
-
-    return (
-        <Screen style={styles.container}>
-            {surah.number !== 1 && surah.number !== 9 && (
-                <View style={styles.header}>
-                    <Text style={styles.bismillah}>بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</Text>
-                </View>
-            )}
-            <FlatList
-                data={ayahs}
-                keyExtractor={(item) => item.number.toString()}
-                renderItem={renderItem}
-                contentContainerStyle={styles.list}
-            />
-        </Screen>
-    );
-};
-
-const styles = StyleSheet.create({
-    container: {
-        backgroundColor: colors.secondary, // Softer background for reading
+        backgroundColor: colors.secondary,
     },
     header: {
         alignItems: 'center',
