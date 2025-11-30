@@ -67,10 +67,11 @@ jobs:
         run: |
           cd android
           ./gradlew assembleRelease
+          mv app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/Iqra.apk
           
       - name: Create Release
         uses: softprops/action-gh-release@v1
         with:
-          files: muslim-app/android/app/build/outputs/apk/release/app-release.apk
+          files: muslim-app/android/app/build/outputs/apk/release/Iqra.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
