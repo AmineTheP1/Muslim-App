@@ -116,7 +116,7 @@ export const colors = {
   primary: '#1A5D1A',      // Deep spiritual green
   primaryLight: '#4CAF50', // Lighter green
   secondary: '#F1F8E9',    // Light background
-  // ... more colors
+  
 };
 ```
 

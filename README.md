@@ -74,7 +74,7 @@ These can be downloaded and used for reading, study, or reference.
 
 ## 🎯 Purpose
 
-This repository serves as a comprehensive Islamic resource hub, providing:
+This repository serves as a comprehensive Islamic resource hub, providing :
 - Easy access to authentic Islamic texts
 - A modern mobile application for daily use
 - Structured data for developers building Islamic applications
