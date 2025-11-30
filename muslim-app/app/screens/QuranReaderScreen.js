@@ -16,7 +16,7 @@ const QuranReaderScreen = ({ route, navigation }) => {
     const [gotoAyah, setGotoAyah] = useState('');
 
     useEffect(() => {
-        navigation.setOptions({ title: surah.englishName });
+        navigation.setOptions({ title: surah.name });
         loadAyahs();
     }, [surah]);
 

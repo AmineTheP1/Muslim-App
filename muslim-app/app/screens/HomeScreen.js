@@ -30,8 +30,8 @@ const HomeScreen = ({ navigation }) => {
         <Screen style={styles.container}>
             <View style={styles.hero}>
                 <Text style={styles.heroGreeting}>السلام عليكم</Text>
-                <Text style={styles.heroTitle}>Muslim App</Text>
-                <Text style={styles.heroTagline}>Beautiful. Spiritual. Offline.</Text>
+                <Text style={styles.heroTitle}>إقرأ</Text>
+                <Text style={styles.heroTagline}>إيمانك بين يديك</Text>
             </View>
 
             <View style={styles.menu}>
@@ -39,7 +39,7 @@ const HomeScreen = ({ navigation }) => {
                     style={[styles.card, styles.cardQuran]}
                     onPress={() => navigation.navigate('QuranList')}
                 >
-                    <Text style={styles.cardTitle}>Al‑Quran</Text>
+                    <Text style={styles.cardTitle}>القرآن الكريم</Text>
                     <Text style={styles.cardSubtitle}>Read the Holy Quran</Text>
                 </TouchableOpacity>
 
@@ -47,7 +47,7 @@ const HomeScreen = ({ navigation }) => {
                     style={[styles.card, styles.cardPrayer]}
                     onPress={() => navigation.navigate('PrayerTimes')}
                 >
-                    <Text style={styles.cardTitle}>Prayer Times</Text>
+                    <Text style={styles.cardTitle}>الصلوات</Text>
                     <Text style={styles.cardSubtitle}>View daily prayer schedule</Text>
                 </TouchableOpacity>
 
@@ -55,7 +55,7 @@ const HomeScreen = ({ navigation }) => {
                     style={[styles.card, styles.cardAdhkar]}
                     onPress={() => navigation.navigate('Adhkar')}
                 >
-                    <Text style={styles.cardTitle}>Adhkar</Text>
+                    <Text style={styles.cardTitle}>الأذكار</Text>
                     <Text style={styles.cardSubtitle}>Daily remembrances and supplications</Text>
                 </TouchableOpacity>
 
@@ -63,7 +63,7 @@ const HomeScreen = ({ navigation }) => {
                     style={[styles.card, styles.cardHadithSeerah]}
                     onPress={() => navigation.navigate('HadithSeerah')}
                 >
-                    <Text style={styles.cardTitle}>Hadith & Seerah</Text>
+                    <Text style={styles.cardTitle}>حديث وسيرة</Text>
                     <Text style={styles.cardSubtitle}>Authentic hadith and prophetic biography</Text>
                 </TouchableOpacity>
 
@@ -71,7 +71,7 @@ const HomeScreen = ({ navigation }) => {
                     style={[styles.card, styles.cardAsma]}
                     onPress={() => navigation.navigate('AsmaUlHusna')}
                 >
-                    <Text style={styles.cardTitle}>Asma Ul Husna</Text>
+                    <Text style={styles.cardTitle}>أسماء الله الحسنى</Text>
                     <Text style={styles.cardSubtitle}>Explore the 99 Names of Allah</Text>
                 </TouchableOpacity>
 
@@ -80,7 +80,7 @@ const HomeScreen = ({ navigation }) => {
                         style={[styles.card, styles.cardContinue]}
                         onPress={openLastRead}
                     >
-                        <Text style={styles.cardTitle}>Continue Reading</Text>
+                        <Text style={styles.cardTitle}>إقرأ المزيد</Text>
                         <Text style={styles.cardSubtitle}>Surah {lastRead.surahNumber} • Ayah {lastRead.numberInSurah}</Text>
                     </TouchableOpacity>
                 )}
