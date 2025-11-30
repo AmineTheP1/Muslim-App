@@ -72,7 +72,7 @@ const QiblahCompass = () => {
 
     return (
         <View style={styles.container}>
-            <Text style={styles.title}>Qiblah Direction</Text>
+            <Text style={styles.title}>القبلة</Text>
             <View style={styles.compassContainer}>
                 {/* Compass Dial (Static or rotating with device - simplified here as static background) */}
                 <View style={styles.dial}>
