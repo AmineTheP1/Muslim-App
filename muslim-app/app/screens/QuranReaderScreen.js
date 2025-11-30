@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { FlatList, StyleSheet, Text, View, TouchableOpacity, TextInput } from 'react-native';
+import { FlatList, StyleSheet, Text, View, TouchableOpacity, TextInput, Platform } from 'react-native';
 import Screen from '../components/Screen';
 import { getAyahsBySurah } from '../services/QuranService';
 import { colors, spacing, typography, shadows } from '../styles/theme';
@@ -14,6 +14,10 @@ const QuranReaderScreen = ({ route, navigation }) => {
     const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [gotoAyah, setGotoAyah] = useState('');
+    const [showSearchIcon, setShowSearchIcon] = useState(false);
+
+    const listRef = useRef(null);
+    const positionsRef = useRef({});
 
     useEffect(() => {
         navigation.setOptions({ title: surah.name });
@@ -28,27 +32,26 @@ const QuranReaderScreen = ({ route, navigation }) => {
         setBookmarkedIds(ids);
     };
 
-    useEffect(() => {
-        if (listRef.current && ayahs.length > 0 && typeof scrollToIndex === 'number') {
-            try {
-                listRef.current.scrollToIndex({ index: scrollToIndex, animated: true });
-            } catch (_) { }
-        }
-    }, [ayahs, scrollToIndex]);
-
+    // Scroll to index or highlight on load
     useEffect(() => {
         if (!ayahs.length) return;
-        let idx = null;
+
+        let idx = -1;
         if (typeof scrollToIndex === 'number') {
             idx = scrollToIndex;
         } else if (highlightGlobalNumber) {
             idx = ayahs.findIndex(a => a.number === highlightGlobalNumber);
         }
-        if (listRef.current && typeof idx === 'number' && idx >= 0) {
-            const t = setTimeout(() => {
-                try { listRef.current.scrollToIndex({ index: idx, animated: true }); } catch (_) { }
-            }, 350);
-            return () => clearTimeout(t);
+
+        if (idx >= 0 && listRef.current) {
+            // Small delay to ensure layout is ready
+            setTimeout(() => {
+                try {
+                    listRef.current.scrollToIndex({ index: idx, animated: true, viewPosition: 0 });
+                } catch (e) {
+                    console.log('Scroll failed, retrying...', e);
+                }
+            }, 500);
         }
     }, [ayahs, scrollToIndex, highlightGlobalNumber]);
 
@@ -71,11 +74,73 @@ const QuranReaderScreen = ({ route, navigation }) => {
         await StorageService.saveLastRead({ surahNumber: ayah.surahNumber, globalNumber: ayah.number, numberInSurah: ayah.numberInSurah });
     };
 
-    const listRef = useRef(null);
-    const positionsRef = useRef({});
+    // Normalize Arabic text for search (remove tashkeel)
+    const normalizeArabic = (text) => {
+        return text.replace(/([^\u0621-\u064A\u0660-\u0669\s])/g, '');
+    };
+
+    const handleSearch = (text) => {
+        setSearchQuery(text);
+    };
+
+    const handleGoToAyah = () => {
+        const ayahNum = parseInt(gotoAyah, 10);
+        if (!isNaN(ayahNum)) {
+            const idx = ayahs.findIndex(a => a.numberInSurah === ayahNum);
+            if (idx >= 0 && listRef.current) {
+                listRef.current.scrollToIndex({ index: idx, animated: true, viewPosition: 0 });
+                setGotoAyah(''); // Clear input
+            }
+        }
+    };
+
+    const filteredAyahs = ayahs.filter(a => {
+        if (showBookmarkedOnly && !bookmarkedIds.has(a.number)) return false;
+        if (searchQuery) {
+            const normalizedText = normalizeArabic(a.text);
+            const normalizedQuery = normalizeArabic(searchQuery);
+            return normalizedText.includes(normalizedQuery);
+        }
+        return true;
+    });
+
+    const renderHeader = () => (
+        <View style={styles.header}>
+            <Text style={styles.bismillah}>بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</Text>
+
+            <View style={styles.controls}>
+                <TouchableOpacity onPress={() => setShowBookmarkedOnly(v => !v)} style={[styles.filterButton, showBookmarkedOnly && styles.filterButtonActive]}>
+                    <Text style={[styles.filterText, showBookmarkedOnly && styles.filterTextActive]}>
+                        {showBookmarkedOnly ? 'Show All' : 'Bookmarks Only'}
+                    </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity onPress={() => navigation.navigate('Bookmarks')} style={styles.bookmarksButton}>
+                    <Text style={styles.bookmarksText}>All Bookmarks</Text>
+                </TouchableOpacity>
+            </View>
+
+            <View style={styles.toolsRow}>
+                <TextInput
+                    style={styles.input}
+                    placeholder="بحث في السورة (Search)"
+                    value={searchQuery}
+                    onChangeText={handleSearch}
+                />
+                <TextInput
+                    style={[styles.input, styles.inputSmall]}
+                    placeholder="Ayah #"
+                    keyboardType="numeric"
+                    value={gotoAyah}
+                    onChangeText={setGotoAyah}
+                    onSubmitEditing={handleGoToAyah}
+                />
+            </View>
+        </View>
+    );
 
     const renderItem = ({ item }) => (
-        <View style={styles.ayahContainer} onLayout={(e) => { positionsRef.current[item.number] = e.nativeEvent.layout.y; }}>
+        <View style={styles.ayahContainer}>
             <View style={styles.ayahHeader}>
                 <View style={styles.numberBadge}>
                     <Text style={styles.number}>{item.numberInSurah}</Text>
@@ -86,86 +151,139 @@ const QuranReaderScreen = ({ route, navigation }) => {
                     </Text>
                 </TouchableOpacity>
             </View>
-            <Text style={[styles.arabicText, highlightGlobalNumber === item.number && styles.arabicTextHighlight]}>{item.text}</Text>
+            <Text style={[styles.arabicText, highlightGlobalNumber === item.number && styles.arabicTextHighlight]}>
+                {item.text}
+            </Text>
         </View>
     );
 
+    const handleScroll = (event) => {
+        const offsetY = event.nativeEvent.contentOffset.y;
+        // Show icon if scrolled down past 100px
+        setShowSearchIcon(offsetY > 100);
+    };
+
+    // Scroll to top
+    const scrollToTop = () => {
+        if (listRef.current) {
+            listRef.current.scrollToOffset({ offset: 0, animated: true });
+        }
+    };
+
+    // Update header with search icon
+    useEffect(() => {
+        navigation.setOptions({
+            headerRight: () => showSearchIcon ? (
+                <TouchableOpacity onPress={scrollToTop} style={{ marginRight: spacing.m }}>
+                    <Text style={{ fontSize: 24 }}>🔍</Text>
+                </TouchableOpacity>
+            ) : null
+        });
+    }, [showSearchIcon, navigation]);
+
     return (
         <Screen style={styles.container}>
-            {surah.number !== 1 && surah.number !== 9 && (
-                <View style={styles.header}>
-                    <Text style={styles.bismillah}>بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</Text>
-                    <TouchableOpacity onPress={() => setShowBookmarkedOnly(v => !v)} style={styles.filterButton}>
-                        <Text style={styles.filterText}>{showBookmarkedOnly ? 'عرض الكل' : 'المحفوظه فقط'}</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={() => navigation.navigate('Bookmarks')} style={styles.bookmarksButton}>
-                        <Text style={styles.bookmarksText}>المفضلة</Text>
-                    </TouchableOpacity>
-                    <View style={styles.toolsRow}>
-                        <TextInput
-                            style={styles.input}
-                            placeholder="بحث في السورة"
-                            value={searchQuery}
-                            onChangeText={setSearchQuery}
-                        />
-                        <TextInput
-                            style={styles.input}
-                            placeholder="اذهب إلى آية"
-                            keyboardType="numeric"
-                            value={gotoAyah}
-                            onChangeText={setGotoAyah}
-                            onSubmitEditing={() => {
-                                const idx = Math.max(0, Math.min(ayahs.length - 1, (parseInt(gotoAyah, 10) || 1) - 1));
-                                try { listRef.current?.scrollToIndex({ index: idx, animated: true }); } catch (_) { }
-                            }}
-                        />
-                    </View>
-                </View>
-            )}
             <FlatList
                 ref={listRef}
-                data={(showBookmarkedOnly ? ayahs.filter(a => bookmarkedIds.has(a.number)) : ayahs).filter(a => !searchQuery || (a.text && a.text.includes(searchQuery)))}
+                data={filteredAyahs}
                 keyExtractor={(item) => item.number.toString()}
                 renderItem={renderItem}
+                ListHeaderComponent={
+                    <QuranHeader
+                        showBookmarkedOnly={showBookmarkedOnly}
+                        onToggleBookmarked={() => setShowBookmarkedOnly(v => !v)}
+                        onPressBookmarks={() => navigation.navigate('Bookmarks')}
+                        searchQuery={searchQuery}
+                        onSearch={handleSearch}
+                        gotoAyah={gotoAyah}
+                        onGotoAyah={setGotoAyah}
+                        onSubmitGoto={handleGoToAyah}
+                    />
+                }
                 contentContainerStyle={styles.list}
-                initialScrollIndex={typeof scrollToIndex === 'number' ? scrollToIndex : undefined}
-                onContentSizeChange={() => {
-                    if (listRef.current && typeof scrollToIndex === 'number') {
-                        try { listRef.current.scrollToIndex({ index: scrollToIndex, animated: true }); } catch (_) { }
-                    }
-                    if (listRef.current && highlightGlobalNumber && positionsRef.current[highlightGlobalNumber] != null) {
-                        const y = positionsRef.current[highlightGlobalNumber];
-                        try { listRef.current.scrollToOffset({ offset: Math.max(0, y - spacing.m), animated: true }); } catch (_) { }
-                    }
-                }}
+                onScroll={handleScroll}
+                scrollEventThrottle={16}
                 onScrollToIndexFailed={(info) => {
-                    setTimeout(() => {
-                        try { listRef.current?.scrollToIndex({ index: info.index, animated: true }); } catch (_) { }
-                    }, 400);
+                    const wait = new Promise(resolve => setTimeout(resolve, 500));
+                    wait.then(() => {
+                        listRef.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0 });
+                    });
                 }}
-                initialNumToRender={40}
+                initialNumToRender={20}
+                maxToRenderPerBatch={20}
+                windowSize={10}
+                keyboardShouldPersistTaps="handled"
             />
         </Screen>
     );
 };
 
+const QuranHeader = React.memo(({
+    showBookmarkedOnly,
+    onToggleBookmarked,
+    onPressBookmarks,
+    searchQuery,
+    onSearch,
+    gotoAyah,
+    onGotoAyah,
+    onSubmitGoto
+}) => (
+    <View style={styles.header}>
+        <Text style={styles.bismillah}>بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</Text>
+
+        <View style={styles.controls}>
+            <TouchableOpacity onPress={onToggleBookmarked} style={[styles.filterButton, showBookmarkedOnly && styles.filterButtonActive]}>
+                <Text style={[styles.filterText, showBookmarkedOnly && styles.filterTextActive]}>
+                    {showBookmarkedOnly ? 'Show All' : 'Bookmarks Only'}
+                </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity onPress={onPressBookmarks} style={styles.bookmarksButton}>
+                <Text style={styles.bookmarksText}>All Bookmarks</Text>
+            </TouchableOpacity>
+        </View>
+
+        <View style={styles.toolsRow}>
+            <TextInput
+                style={styles.input}
+                placeholder="بحث في السورة (Search)"
+                value={searchQuery}
+                onChangeText={onSearch}
+            />
+            <TextInput
+                style={[styles.input, styles.inputSmall]}
+                placeholder="Ayah #"
+                keyboardType="numeric"
+                value={gotoAyah}
+                onChangeText={onGotoAyah}
+                onSubmitEditing={onSubmitGoto}
+            />
+        </View>
+    </View>
+));
+
 const styles = StyleSheet.create({
     container: {
         backgroundColor: colors.backgroundAlt,
+        flex: 1,
     },
     header: {
         alignItems: 'center',
-        padding: spacing.l,
+        padding: spacing.m,
         backgroundColor: colors.white,
-        borderBottomWidth: 0,
         borderRadius: spacing.l,
-        margin: spacing.m,
-        marginBottom: spacing.s,
+        marginBottom: spacing.m,
         ...shadows.small,
     },
     bismillah: {
         fontSize: typography.fontSize.xl,
         color: colors.primary,
+        marginBottom: spacing.m,
+    },
+    controls: {
+        flexDirection: 'row',
+        gap: spacing.m,
+        marginBottom: spacing.m,
     },
     list: {
         padding: spacing.m,
@@ -210,8 +328,7 @@ const styles = StyleSheet.create({
         backgroundColor: '#F9FFF4',
     },
     bookmarkButton: {
-        paddingHorizontal: spacing.s,
-        paddingVertical: spacing.xs,
+        padding: spacing.xs,
     },
     bookmarkIcon: {
         fontSize: typography.fontSize.l,
@@ -221,20 +338,23 @@ const styles = StyleSheet.create({
         color: colors.accent,
     },
     filterButton: {
-        marginTop: spacing.s,
         backgroundColor: colors.secondary,
         paddingVertical: spacing.xs,
         paddingHorizontal: spacing.m,
         borderRadius: spacing.m,
+    },
+    filterButtonActive: {
+        backgroundColor: colors.primary,
     },
     filterText: {
         color: colors.primary,
         fontSize: typography.fontSize.s,
         fontWeight: 'bold',
     },
+    filterTextActive: {
+        color: colors.white,
+    },
     bookmarksButton: {
-        marginTop: spacing.xs,
-        alignSelf: 'flex-start',
         backgroundColor: colors.secondary,
         paddingVertical: spacing.xs,
         paddingHorizontal: spacing.m,
@@ -246,19 +366,24 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
     },
     toolsRow: {
-        marginTop: spacing.s,
+        flexDirection: 'row',
         width: '100%',
         gap: spacing.s,
     },
     input: {
+        flex: 1,
         backgroundColor: colors.surface,
         borderColor: colors.border,
         borderWidth: 1,
         borderRadius: spacing.m,
         paddingHorizontal: spacing.m,
-        paddingVertical: spacing.xs,
+        paddingVertical: spacing.s,
         fontSize: typography.fontSize.m,
         textAlign: 'right',
+    },
+    inputSmall: {
+        flex: 0.3,
+        textAlign: 'center',
     },
 });
 

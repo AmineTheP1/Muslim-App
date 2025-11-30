@@ -2,59 +2,40 @@ import React, { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView } from 'react-native';
 import Screen from '../components/Screen';
 import { colors, spacing, typography, shadows } from '../styles/theme';
+import { ADHKAR_DATA } from '../data/adhkar';
 
-const CATEGORIES = [
-  { key: 'morning', label: 'أذكار الصباح' },
-  { key: 'evening', label: 'أذكار المساء' },
-  { key: 'after_prayer', label: 'بعد الصلاة' },
-  { key: 'sleep', label: 'النوم' },
-  { key: 'waking', label: 'الاستيقاظ' },
-  { key: 'general', label: 'أذكار عامة' },
-];
+// Process data to add IDs and parse counts
+const ALL_ADHKAR = [];
+Object.keys(ADHKAR_DATA).forEach(cat => {
+  ADHKAR_DATA[cat].forEach((item, index) => {
+    ALL_ADHKAR.push({
+      ...item,
+      id: `${cat}_${index}`,
+      times: parseInt(item.count, 10) || 1,
+      arabic: item.content,
+      meaning: [item.description, item.reference].filter(Boolean).join('\n'),
+      transliteration: ''
+    });
+  });
+});
 
-const ADHKAR = [
-  { id: 'm1', category: 'morning', arabic: 'اللَّهُمَّ أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ...', transliteration: 'Allahumma asbahna wa asbaha al-mulku lillah...', meaning: 'Morning remembrance of Allah and His dominion.', times: 1 },
-  { id: 'm2', category: 'morning', arabic: 'أَصْبَحْنَا عَلَى فِطْرَةِ الإِسْلاَمِ...', transliteration: 'Asbahna ‘ala fitratil-islam...', meaning: 'Affirmation of faith in the morning.', times: 1 },
-  { id: 'm3', category: 'morning', arabic: 'لا إلهَ إلا اللهُ وحدَهُ لا شريكَ لهُ، لهُ المُلكُ ولهُ الحَمدُ وهوَ على كلِّ شيءٍ قديرٌ', transliteration: 'La ilaha illallahu wahdahu la sharika lahu...', meaning: 'Monotheism and praise of Allah.', times: 100 },
-  { id: 'm4', category: 'morning', arabic: 'سُبْحَانَ اللهِ وَبِحَمْدِهِ', transliteration: 'Subhanallahi wa bihamdih', meaning: 'Glorification of Allah.', times: 100 },
-
-  { id: 'e1', category: 'evening', arabic: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ...', transliteration: 'Amsayna wa amsa al-mulku lillah...', meaning: 'Evening remembrance of Allah and His dominion.', times: 1 },
-  { id: 'e2', category: 'evening', arabic: 'اللَّهُمَّ بِكَ أَمْسَيْنَا وَبِكَ أَصْبَحْنَا...', transliteration: 'Allahumma bika amsayna wa bika asbahna...', meaning: 'Evening reliance upon Allah.', times: 1 },
-  { id: 'e3', category: 'evening', arabic: 'قُلْ هُوَ اللَّهُ أَحَدٌ • قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ • قُلْ أَعُوذُ بِرَبِّ النَّاسِ', transliteration: 'Surah Al-Ikhlas, Al-Falaq, An-Nas', meaning: 'Protection and seeking refuge.', times: 1 },
-
-  { id: 'p1', category: 'after_prayer', arabic: 'أستغفرُ اللهَ', transliteration: 'Astaghfirullah', meaning: 'Seek forgiveness after prayer.', times: 3 },
-  { id: 'p2', category: 'after_prayer', arabic: 'اللَّهُمَّ أَنْتَ السَّلاَمُ وَمِنْكَ السَّلاَمُ...', transliteration: 'Allahumma anta as-salam wa minka as-salam...', meaning: 'Acknowledging Allah as Peace.', times: 1 },
-  { id: 'p3', category: 'after_prayer', arabic: 'سُبْحَانَ اللهِ 33 • الْحَمْدُ لِلَّهِ 33 • اللهُ أَكْبَرُ 33 • لا إلهَ إلا اللهُ وحدَهُ...', transliteration: 'Tasbih, Tahmid, Takbir, and Tahlil', meaning: 'Remembrances after obligatory prayers.', times: 100 },
-
-  { id: 's1', category: 'sleep', arabic: 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا', transliteration: 'Bismika Allahumma amutu wa ahya', meaning: 'Entrusting oneself to Allah at sleep.', times: 1 },
-  { id: 's2', category: 'sleep', arabic: 'آيَةُ الْكُرْسِيِّ', transliteration: 'Ayat al-Kursi', meaning: 'Protection through Ayat al-Kursi.', times: 1 },
-  { id: 's3', category: 'sleep', arabic: 'قُلْ هُوَ اللَّهُ أَحَدٌ • قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ • قُلْ أَعُوذُ بِرَبِّ النَّاسِ', transliteration: 'Surah Al-Ikhlas, Al-Falaq, An-Nas', meaning: 'Protection before sleep.', times: 1 },
-
-  { id: 'w1', category: 'waking', arabic: 'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ', transliteration: 'Alhamdu lillahi allathee ahyana ba‘da ma amatana...', meaning: 'Praise upon waking.', times: 1 },
-
-  { id: 'g1', category: 'general', arabic: 'سُبْحَانَ اللهِ وَالْحَمْدُ لِلَّهِ وَلَا إِلَهَ إِلَّا اللَّهُ وَاللَّهُ أَكْبَرُ', transliteration: 'Subhanallah walhamdulillah wa la ilaha illallah wallahu akbar', meaning: 'Comprehensive remembrance.', times: 1 },
-  { id: 'g2', category: 'general', arabic: 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', transliteration: 'La hawla wa la quwwata illa billah', meaning: 'Reliance upon Allah.', times: 1 },
-  { id: 'g3', category: 'general', arabic: 'سُبْحَانَ اللهِ', transliteration: 'Subhanallah', meaning: 'Glorification.', times: 33 },
-  { id: 'g4', category: 'general', arabic: 'الْحَمْدُ لِلَّهِ', transliteration: 'Alhamdulillah', meaning: 'Praise.', times: 33 },
-  { id: 'g5', category: 'general', arabic: 'اللهُ أَكْبَرُ', transliteration: 'Allahu Akbar', meaning: 'Magnification.', times: 33 },
-];
+const CATEGORIES = Object.keys(ADHKAR_DATA).map(key => ({ key, label: key }));
 
 const AdhkarScreen = () => {
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('morning');
+  const [category, setCategory] = useState(CATEGORIES[0]?.key);
   const [progress, setProgress] = useState(() => {
     const map = {};
-    for (const d of ADHKAR) map[d.id] = d.times;
+    for (const d of ALL_ADHKAR) map[d.id] = d.times;
     return map;
   });
 
   const filtered = useMemo(() => {
-    const items = ADHKAR.filter((d) => d.category === category);
+    const items = ALL_ADHKAR.filter((d) => d.category === category);
     const q = query.trim().toLowerCase();
     if (!q) return items;
     return items.filter((d) =>
       d.arabic.includes(query) ||
-      d.transliteration.toLowerCase().includes(q) ||
       d.meaning.toLowerCase().includes(q)
     );
   }, [category, query]);
@@ -66,7 +47,7 @@ const AdhkarScreen = () => {
   const resetCategory = () => {
     setProgress((p) => {
       const next = { ...p };
-      for (const d of ADHKAR.filter((x) => x.category === category)) next[d.id] = d.times;
+      for (const d of ALL_ADHKAR.filter((x) => x.category === category)) next[d.id] = d.times;
       return next;
     });
   };
@@ -84,8 +65,8 @@ const AdhkarScreen = () => {
           </TouchableOpacity>
         </View>
         <Text style={styles.arabic}>{item.arabic}</Text>
-        <Text style={styles.translit}>{item.transliteration}</Text>
-        <Text style={styles.meaning}>{item.meaning}</Text>
+        {!!item.transliteration && <Text style={styles.translit}>{item.transliteration}</Text>}
+        {!!item.meaning && <Text style={styles.meaning}>{item.meaning}</Text>}
       </View>
     );
   };

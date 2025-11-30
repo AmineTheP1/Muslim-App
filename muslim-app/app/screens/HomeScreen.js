@@ -6,26 +6,6 @@ import StorageService from '../services/StorageService';
 import { getSurahByNumber } from '../services/QuranService';
 
 const HomeScreen = ({ navigation }) => {
-    const [lastRead, setLastRead] = useState(null);
-
-    useEffect(() => {
-        const load = async () => {
-            const lr = await StorageService.getLastRead();
-            setLastRead(lr);
-        };
-        const unsub = navigation.addListener('focus', load);
-        load();
-        return unsub;
-    }, [navigation]);
-
-    const openLastRead = async () => {
-        if (!lastRead) return;
-        const surah = await getSurahByNumber(lastRead.surahNumber);
-        if (surah) {
-            navigation.navigate('QuranReader', { surah, scrollToIndex: Math.max(0, (lastRead.numberInSurah || 1) - 1), highlightGlobalNumber: lastRead.globalNumber });
-        }
-    };
-
     return (
         <Screen style={styles.container}>
             <ScrollView showsVerticalScrollIndicator={false}>
@@ -84,15 +64,7 @@ const HomeScreen = ({ navigation }) => {
                         <Text style={styles.cardSubtitle}>Find Qiblah direction</Text>
                     </TouchableOpacity>
 
-                    {lastRead && (
-                        <TouchableOpacity
-                            style={[styles.card, styles.cardContinue]}
-                            onPress={openLastRead}
-                        >
-                            <Text style={styles.cardTitle}>إقرأ المزيد</Text>
-                            <Text style={styles.cardSubtitle}>Surah {lastRead.surahNumber} • Ayah {lastRead.numberInSurah}</Text>
-                        </TouchableOpacity>
-                    )}
+
                 </View>
             </ScrollView>
         </Screen>
@@ -161,10 +133,7 @@ const styles = StyleSheet.create({
         borderLeftWidth: 5,
         borderLeftColor: colors.primary,
     },
-    cardContinue: {
-        borderLeftWidth: 5,
-        borderLeftColor: colors.accent,
-    },
+
 
     cardTitle: {
         fontSize: typography.fontSize.xl,
