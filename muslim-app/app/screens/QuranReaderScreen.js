@@ -5,6 +5,8 @@ import { getAyahsBySurah } from '../services/QuranService';
 import { colors, spacing, typography, shadows } from '../styles/theme';
 import StorageService from '../services/StorageService';
 
+import { normalizeArabic } from '../utils/textUtils';
+
 const QuranReaderScreen = ({ route, navigation }) => {
     const { surah } = route.params;
     const scrollToIndex = route.params?.scrollToIndex ?? null;
@@ -72,11 +74,6 @@ const QuranReaderScreen = ({ route, navigation }) => {
             setBookmarkedIds(ids);
         }
         await StorageService.saveLastRead({ surahNumber: ayah.surahNumber, globalNumber: ayah.number, numberInSurah: ayah.numberInSurah });
-    };
-
-    // Normalize Arabic text for search (remove tashkeel)
-    const normalizeArabic = (text) => {
-        return text.replace(/([^\u0621-\u064A\u0660-\u0669\s])/g, '');
     };
 
     const handleSearch = (text) => {

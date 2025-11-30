@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollVi
 import Screen from '../components/Screen';
 import { colors, spacing, typography, shadows } from '../styles/theme';
 import { HADITH_DATA } from '../data/hadith';
+import { normalizeArabic } from '../utils/textUtils';
 
 const TABS = [
   { key: 'hadith', label: 'أحاديث' },
@@ -27,15 +28,22 @@ const HadithSeerahScreen = () => {
   const [tab, setTab] = useState('hadith');
   const [query, setQuery] = useState('');
   const data = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = normalizeArabic(query.trim());
     if (tab === 'hadith') {
       const items = HADITH;
       if (!q) return items;
-      return items.filter((x) => x.arabic.includes(query) || x.meaning.toLowerCase().includes(q) || x.ref.toLowerCase().includes(q));
+      return items.filter((x) =>
+        normalizeArabic(x.arabic).includes(q) ||
+        x.meaning.toLowerCase().includes(q.toLowerCase()) ||
+        x.ref.toLowerCase().includes(q.toLowerCase())
+      );
     } else {
       const items = SEERAH;
       if (!q) return items;
-      return items.filter((x) => x.title.includes(query) || x.text.toLowerCase().includes(q));
+      return items.filter((x) =>
+        x.title.includes(query) ||
+        x.text.toLowerCase().includes(query.toLowerCase())
+      );
     }
   }, [tab, query]);
 

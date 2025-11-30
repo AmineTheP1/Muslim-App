@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollVi
 import Screen from '../components/Screen';
 import { colors, spacing, typography, shadows } from '../styles/theme';
 import { ADHKAR_DATA } from '../data/adhkar';
+import { normalizeArabic } from '../utils/textUtils';
 
 // Process data to add IDs and parse counts
 const ALL_ADHKAR = [];
@@ -32,11 +33,11 @@ const AdhkarScreen = () => {
 
   const filtered = useMemo(() => {
     const items = ALL_ADHKAR.filter((d) => d.category === category);
-    const q = query.trim().toLowerCase();
+    const q = normalizeArabic(query.trim());
     if (!q) return items;
     return items.filter((d) =>
-      d.arabic.includes(query) ||
-      d.meaning.toLowerCase().includes(q)
+      normalizeArabic(d.arabic).includes(q) ||
+      d.meaning.toLowerCase().includes(q.toLowerCase())
     );
   }, [category, query]);
 
