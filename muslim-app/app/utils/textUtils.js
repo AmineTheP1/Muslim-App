@@ -14,3 +14,13 @@ export const normalizeArabic = (text) => {
         .replace(/ى/g, 'ي') // Normalize Alif Maqsura
         .replace(/ة/g, 'ه'); // Normalize Ta Marbuta
 };
+
+/**
+ * Converts Eastern Arabic numerals (٠-٩) to Western Arabic numerals (0-9).
+ * @param {string} text - The text containing Arabic numerals.
+ * @returns {string} - The text with Western numerals.
+ */
+export const toEnglishDigits = (text) => {
+    if (!text) return '';
+    return text.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+};

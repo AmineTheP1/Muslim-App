@@ -4,8 +4,7 @@ import Screen from '../components/Screen';
 import { getAyahsBySurah } from '../services/QuranService';
 import { colors, spacing, typography, shadows } from '../styles/theme';
 import StorageService from '../services/StorageService';
-
-import { normalizeArabic } from '../utils/textUtils';
+import { normalizeArabic, toEnglishDigits } from '../utils/textUtils';
 
 const QuranReaderScreen = ({ route, navigation }) => {
     const { surah } = route.params;
@@ -81,9 +80,15 @@ const QuranReaderScreen = ({ route, navigation }) => {
     };
 
     const handleGoToAyah = () => {
-        const ayahNum = parseInt(gotoAyah, 10);
+        if (!gotoAyah) return;
+
+        const englishNumbers = toEnglishDigits(gotoAyah);
+        const ayahNum = parseInt(englishNumbers, 10);
+
         if (!isNaN(ayahNum)) {
-            const idx = ayahs.findIndex(a => a.numberInSurah === ayahNum);
+            // Use filteredAyahs to ensure index matches the rendered list
+            const idx = filteredAyahs.findIndex(a => a.numberInSurah == ayahNum);
+
             if (idx >= 0 && listRef.current) {
                 listRef.current.scrollToIndex({ index: idx, animated: true, viewPosition: 0 });
                 setGotoAyah(''); // Clear input
@@ -120,13 +125,13 @@ const QuranReaderScreen = ({ route, navigation }) => {
             <View style={styles.toolsRow}>
                 <TextInput
                     style={styles.input}
-                    placeholder="بحث في السورة (Search)"
+                    placeholder="بحث في السورة"
                     value={searchQuery}
                     onChangeText={handleSearch}
                 />
                 <TextInput
                     style={[styles.input, styles.inputSmall]}
-                    placeholder="Ayah #"
+                    placeholder="Ayah"
                     keyboardType="numeric"
                     value={gotoAyah}
                     onChangeText={setGotoAyah}
