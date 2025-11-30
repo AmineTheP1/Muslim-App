@@ -1,32 +1,89 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Screen from '../components/Screen';
-import { colors, typography, spacing } from '../styles/theme';
+import { colors, typography, spacing, shadows } from '../styles/theme';
+import StorageService from '../services/StorageService';
+import { getSurahByNumber } from '../services/QuranService';
 
 const HomeScreen = ({ navigation }) => {
+    const [lastRead, setLastRead] = useState(null);
+
+    useEffect(() => {
+        const load = async () => {
+            const lr = await StorageService.getLastRead();
+            setLastRead(lr);
+        };
+        const unsub = navigation.addListener('focus', load);
+        load();
+        return unsub;
+    }, [navigation]);
+
+    const openLastRead = async () => {
+        if (!lastRead) return;
+        const surah = await getSurahByNumber(lastRead.surahNumber);
+        if (surah) {
+            navigation.navigate('QuranReader', { surah, scrollToIndex: Math.max(0, (lastRead.numberInSurah || 1) - 1), highlightGlobalNumber: lastRead.globalNumber });
+        }
+    };
+
     return (
         <Screen style={styles.container}>
-            <View style={styles.header}>
-                <Text style={styles.greeting}>السلام عليكم</Text>
-                <Text style={styles.title}>Muslim App</Text>
+            <View style={styles.hero}>
+                <Text style={styles.heroGreeting}>السلام عليكم</Text>
+                <Text style={styles.heroTitle}>Muslim App</Text>
+                <Text style={styles.heroTagline}>Beautiful. Spiritual. Offline.</Text>
             </View>
 
             <View style={styles.menu}>
                 <TouchableOpacity
-                    style={styles.card}
+                    style={[styles.card, styles.cardQuran]}
                     onPress={() => navigation.navigate('QuranList')}
                 >
-                    <Text style={styles.cardTitle}>Al-Quran</Text>
+                    <Text style={styles.cardTitle}>Al‑Quran</Text>
                     <Text style={styles.cardSubtitle}>Read the Holy Quran</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                    style={[styles.card, { marginTop: spacing.m }]}
+                    style={[styles.card, styles.cardPrayer]}
                     onPress={() => navigation.navigate('PrayerTimes')}
                 >
                     <Text style={styles.cardTitle}>Prayer Times</Text>
                     <Text style={styles.cardSubtitle}>View daily prayer schedule</Text>
                 </TouchableOpacity>
+
+                <TouchableOpacity
+                    style={[styles.card, styles.cardAdhkar]}
+                    onPress={() => navigation.navigate('Adhkar')}
+                >
+                    <Text style={styles.cardTitle}>Adhkar</Text>
+                    <Text style={styles.cardSubtitle}>Daily remembrances and supplications</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                    style={[styles.card, styles.cardHadithSeerah]}
+                    onPress={() => navigation.navigate('HadithSeerah')}
+                >
+                    <Text style={styles.cardTitle}>Hadith & Seerah</Text>
+                    <Text style={styles.cardSubtitle}>Authentic hadith and prophetic biography</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                    style={[styles.card, styles.cardAsma]}
+                    onPress={() => navigation.navigate('AsmaUlHusna')}
+                >
+                    <Text style={styles.cardTitle}>Asma Ul Husna</Text>
+                    <Text style={styles.cardSubtitle}>Explore the 99 Names of Allah</Text>
+                </TouchableOpacity>
+
+                {lastRead && (
+                    <TouchableOpacity
+                        style={[styles.card, styles.cardContinue]}
+                        onPress={openLastRead}
+                    >
+                        <Text style={styles.cardTitle}>Continue Reading</Text>
+                        <Text style={styles.cardSubtitle}>Surah {lastRead.surahNumber} • Ayah {lastRead.numberInSurah}</Text>
+                    </TouchableOpacity>
+                )}
             </View>
         </Screen>
     );
@@ -35,39 +92,69 @@ const HomeScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
     container: {
         padding: spacing.m,
+        backgroundColor: colors.backgroundAlt,
     },
-    header: {
-        marginTop: spacing.xl,
-        marginBottom: spacing.xxl,
+    hero: {
+        backgroundColor: colors.primary,
+        padding: spacing.xl,
+        borderRadius: spacing.l,
+        marginTop: spacing.l,
+        marginBottom: spacing.xl,
+        ...shadows.large,
     },
-    greeting: {
-        fontSize: typography.fontSize.l,
-        color: colors.textSecondary,
-        marginBottom: spacing.xs,
+    heroGreeting: {
+        fontSize: typography.fontSize.m,
+        color: colors.accentLight,
+        marginBottom: spacing.s,
     },
-    title: {
+    heroTitle: {
         fontSize: typography.fontSize.xxl,
-        color: colors.primary,
+        color: colors.white,
         fontWeight: 'bold',
+    },
+    heroTagline: {
+        fontSize: typography.fontSize.s,
+        color: 'rgba(255,255,255,0.85)',
+        marginTop: spacing.xs,
     },
     menu: {
         flex: 1,
     },
     card: {
-        backgroundColor: colors.surface,
+        backgroundColor: colors.white,
         padding: spacing.l,
-        borderRadius: spacing.m,
-        borderLeftWidth: 4,
-        borderLeftColor: colors.primary,
-        elevation: 2,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
+        borderRadius: spacing.l,
+        marginBottom: spacing.m,
+        ...shadows.medium,
     },
+    cardQuran: {
+        borderLeftWidth: 5,
+        borderLeftColor: colors.accent,
+    },
+    cardPrayer: {
+        borderLeftWidth: 5,
+        borderLeftColor: colors.primaryLight,
+    },
+    cardAdhkar: {
+        borderLeftWidth: 5,
+        borderLeftColor: colors.accent,
+    },
+    cardHadithSeerah: {
+        borderLeftWidth: 5,
+        borderLeftColor: colors.accent,
+    },
+    cardAsma: {
+        borderLeftWidth: 5,
+        borderLeftColor: colors.accent,
+    },
+    cardContinue: {
+        borderLeftWidth: 5,
+        borderLeftColor: colors.accent,
+    },
+
     cardTitle: {
         fontSize: typography.fontSize.xl,
-        color: colors.text,
+        color: colors.primaryDark,
         fontWeight: 'bold',
         marginBottom: spacing.xs,
     },

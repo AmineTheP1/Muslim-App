@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator, TouchableOpacity } from 'react-native';
 import Screen from '../components/Screen';
-import { colors, spacing, typography } from '../styles/theme';
+import { colors, spacing, typography, shadows } from '../styles/theme';
 import PrayerService from '../services/PrayerService';
 import LocationService from '../services/LocationService';
 import StorageService from '../services/StorageService';
@@ -59,10 +59,13 @@ const PrayerTimesScreen = ({ navigation }) => {
 
             setLocation(savedLocation);
 
-            // Calculate prayer times
-            const times = PrayerService.calculatePrayerTimes(
+            const times = await PrayerService.calculatePrayerTimes(
                 savedLocation.latitude,
-                savedLocation.longitude
+                savedLocation.longitude,
+                new Date(),
+                await StorageService.getCalculationMethod(),
+                'Standard',
+                savedLocation
             );
             setPrayerTimes(times);
 
@@ -71,9 +74,10 @@ const PrayerTimesScreen = ({ navigation }) => {
             setHijriDate(hijri);
 
             // Get next prayer
-            const next = PrayerService.getNextPrayer(
+            const next = await PrayerService.getNextPrayer(
                 savedLocation.latitude,
-                savedLocation.longitude
+                savedLocation.longitude,
+                savedLocation
             );
             setNextPrayer(next);
 
@@ -186,7 +190,7 @@ const PrayerTimesScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: colors.background,
+        backgroundColor: colors.backgroundAlt,
     },
     loadingContainer: {
         flex: 1,
@@ -204,8 +208,11 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        padding: spacing.m,
+        padding: spacing.l,
         backgroundColor: colors.primary,
+        borderBottomLeftRadius: spacing.l,
+        borderBottomRightRadius: spacing.l,
+        ...shadows.large,
     },
     cityName: {
         fontSize: typography.fontSize.xl,
@@ -227,11 +234,13 @@ const styles = StyleSheet.create({
         borderRadius: spacing.s,
     },
     dateCard: {
-        backgroundColor: colors.secondary,
-        padding: spacing.m,
-        margin: spacing.m,
-        borderRadius: spacing.s,
+        backgroundColor: colors.white,
+        padding: spacing.l,
+        marginHorizontal: spacing.m,
+        marginTop: spacing.m,
+        borderRadius: spacing.l,
         alignItems: 'center',
+        ...shadows.small,
     },
     hijriDate: {
         fontSize: typography.fontSize.l,
@@ -246,9 +255,11 @@ const styles = StyleSheet.create({
     countdownCard: {
         backgroundColor: colors.primary,
         padding: spacing.l,
-        margin: spacing.m,
-        borderRadius: spacing.m,
+        marginHorizontal: spacing.m,
+        marginTop: spacing.m,
+        borderRadius: spacing.l,
         alignItems: 'center',
+        ...shadows.medium,
     },
     countdownLabel: {
         fontSize: typography.fontSize.m,
@@ -264,8 +275,9 @@ const styles = StyleSheet.create({
     timesCard: {
         backgroundColor: colors.white,
         margin: spacing.m,
-        borderRadius: spacing.m,
+        borderRadius: spacing.l,
         padding: spacing.m,
+        ...shadows.small,
     },
     prayerRow: {
         flexDirection: 'row',
@@ -279,7 +291,9 @@ const styles = StyleSheet.create({
         backgroundColor: colors.secondary,
         marginHorizontal: -spacing.m,
         paddingHorizontal: spacing.m,
-        borderRadius: spacing.s,
+        borderRadius: spacing.m,
+        borderLeftWidth: 4,
+        borderLeftColor: colors.accent,
     },
     prayerNameContainer: {
         flexDirection: 'column',

@@ -42,6 +42,12 @@ const QuranListScreen = ({ navigation }) => {
         keyExtractor={(item) => item.number.toString()}
         renderItem={renderItem}
         contentContainerStyle={styles.list}
+        ListHeaderComponent={(
+          <View style={styles.listHeader}>
+            <Text style={styles.listTitle}>Surahs</Text>
+            <Text style={styles.listSubtitle}>114 chapters • Tap to read</Text>
+          </View>
+        )}
       />
     </Screen>
   );
@@ -49,10 +55,24 @@ const QuranListScreen = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.background,
+    backgroundColor: colors.backgroundAlt,
   },
   list: {
     padding: spacing.m,
+  },
+  listHeader: {
+    paddingHorizontal: spacing.s,
+    marginBottom: spacing.s,
+  },
+  listTitle: {
+    fontSize: typography.fontSize.xl,
+    fontWeight: 'bold',
+    color: colors.primaryDark,
+    marginBottom: spacing.xs,
+  },
+  listSubtitle: {
+    fontSize: typography.fontSize.s,
+    color: colors.textSecondary,
   },
   item: {
     flexDirection: 'row',
@@ -60,7 +80,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     padding: spacing.m,
     marginBottom: spacing.s,
-    borderRadius: spacing.m,
+    borderRadius: spacing.l,
+    borderWidth: 1,
+    borderColor: colors.border,
     ...shadows.small,
   },
   numberContainer: {
@@ -71,6 +93,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: spacing.m,
+    borderWidth: 1,
+    borderColor: colors.accent,
   },
   number: {
     color: colors.primary,
@@ -83,7 +107,7 @@ const styles = StyleSheet.create({
   name: {
     fontSize: typography.fontSize.m,
     fontWeight: 'bold',
-    color: colors.text,
+    color: colors.primaryDark,
   },
   translation: {
     fontSize: typography.fontSize.xs,
@@ -94,7 +118,8 @@ const styles = StyleSheet.create({
   },
   arabicName: {
     fontSize: typography.fontSize.l,
-    color: colors.primary,
+    color: colors.accent,
+    fontWeight: 'bold',
   },
   details: {
     fontSize: typography.fontSize.xs,

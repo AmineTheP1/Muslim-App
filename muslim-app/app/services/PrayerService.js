@@ -99,11 +99,7 @@ class PrayerService {
     }
 
     /**
-<<<<<<< HEAD
-     * Get Hijri date with Arabic month names
-=======
      * Get Hijri date using Intl.DateTimeFormat (Umm Al Qura)
->>>>>>> dev
      */
     static getHijriDate(date = new Date()) {
         try {

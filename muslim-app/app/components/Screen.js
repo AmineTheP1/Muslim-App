@@ -1,11 +1,11 @@
 import React from 'react';
-import { SafeAreaView, StyleSheet, View, StatusBar, Platform } from 'react-native';
+import { SafeAreaView, StatusBar, StyleSheet, View } from 'react-native';
 import { colors } from '../styles/theme';
 
-const Screen = ({ children, style, backgroundColor = colors.background }) => {
+const Screen = ({ children, style }) => {
     return (
-        <SafeAreaView style={[styles.screen, { backgroundColor }]}>
-            <StatusBar barStyle="dark-content" />
+        <SafeAreaView style={[styles.screen, style]}>
+            <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
             <View style={[styles.view, style]}>
                 {children}
             </View>
@@ -16,7 +16,7 @@ const Screen = ({ children, style, backgroundColor = colors.background }) => {
 const styles = StyleSheet.create({
     screen: {
         flex: 1,
-        paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
+        backgroundColor: colors.background,
     },
     view: {
         flex: 1,
@@ -24,4 +24,3 @@ const styles = StyleSheet.create({
 });
 
 export default Screen;
-

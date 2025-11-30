@@ -6,6 +6,8 @@ const KEYS = {
     ASR_METHOD: '@asr_method',
     NOTIFICATION_PREFS: '@notification_prefs',
     SELECTED_CITY: '@selected_city',
+    QURAN_BOOKMARKS: '@quran_bookmarks',
+    LAST_READ: '@last_read',
 };
 
 class StorageService {
@@ -100,6 +102,72 @@ class StorageService {
             await AsyncStorage.multiRemove(Object.values(KEYS));
         } catch (error) {
             console.error('Error clearing storage:', error);
+        }
+    }
+
+    static async getBookmarks() {
+        try {
+            const data = await AsyncStorage.getItem(KEYS.QURAN_BOOKMARKS);
+            return data ? JSON.parse(data) : [];
+        } catch (error) {
+            console.error('Error getting bookmarks:', error);
+            return [];
+        }
+    }
+
+    static async addBookmark(bookmark) {
+        try {
+            const list = await this.getBookmarks();
+            const exists = list.some(b => b.number === bookmark.number);
+            const next = exists ? list : [{...bookmark, createdAt: Date.now()}, ...list];
+            await AsyncStorage.setItem(KEYS.QURAN_BOOKMARKS, JSON.stringify(next));
+            return next;
+        } catch (error) {
+            console.error('Error adding bookmark:', error);
+            return [];
+        }
+    }
+
+    static async removeBookmark(ayahNumber) {
+        try {
+            const list = await this.getBookmarks();
+            const next = list.filter(b => b.number !== ayahNumber);
+            await AsyncStorage.setItem(KEYS.QURAN_BOOKMARKS, JSON.stringify(next));
+            return next;
+        } catch (error) {
+            console.error('Error removing bookmark:', error);
+            return [];
+        }
+    }
+
+    static async isBookmarked(ayahNumber) {
+        try {
+            const list = await this.getBookmarks();
+            return list.some(b => b.number === ayahNumber);
+        } catch (error) {
+            console.error('Error checking bookmark:', error);
+            return false;
+        }
+    }
+
+    static async saveLastRead({ surahNumber, globalNumber, numberInSurah }) {
+        try {
+            const payload = { surahNumber, globalNumber, numberInSurah, updatedAt: Date.now() };
+            await AsyncStorage.setItem(KEYS.LAST_READ, JSON.stringify(payload));
+            return payload;
+        } catch (error) {
+            console.error('Error saving last read:', error);
+            return null;
+        }
+    }
+
+    static async getLastRead() {
+        try {
+            const data = await AsyncStorage.getItem(KEYS.LAST_READ);
+            return data ? JSON.parse(data) : null;
+        } catch (error) {
+            console.error('Error getting last read:', error);
+            return null;
         }
     }
 }

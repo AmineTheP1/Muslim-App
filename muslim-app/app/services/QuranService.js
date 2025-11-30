@@ -24,3 +24,28 @@ export const getAyahsBySurah = async (surahNumber) => {
         return [];
     }
 };
+
+export const getAyahsByGlobalNumbers = async (numbers) => {
+    try {
+        if (!numbers || numbers.length === 0) return [];
+        const db = await getDBConnection();
+        const placeholders = numbers.map(() => '?').join(',');
+        const sql = `SELECT a.*, s.name AS surahName FROM ayahs a JOIN surahs s ON a.surahNumber = s.number WHERE a.number IN (${placeholders})`;
+        const rows = await db.getAllAsync(sql, numbers);
+        return rows;
+    } catch (error) {
+        console.error('Error fetching ayahs by numbers:', error);
+        return [];
+    }
+};
+
+export const getSurahByNumber = async (number) => {
+    try {
+        const db = await getDBConnection();
+        const rows = await db.getAllAsync('SELECT * FROM surahs WHERE number = ? LIMIT 1', [number]);
+        return rows && rows.length > 0 ? rows[0] : null;
+    } catch (error) {
+        console.error('Error fetching surah:', error);
+        return null;
+    }
+};
