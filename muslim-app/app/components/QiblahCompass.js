@@ -1,15 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Image, Platform } from 'react-native';
-import { Magnetometer } from 'expo-sensors';
+import { View, Text, StyleSheet, Image, Platform, Animated } from 'react-native';
+import * as Location from 'expo-location';
 import { colors, spacing, shadows, typography } from '../styles/theme';
 import PrayerService from '../services/PrayerService';
 import LocationService from '../services/LocationService';
 
 const QiblahCompass = () => {
     const [subscription, setSubscription] = useState(null);
-    const [magnetometer, setMagnetometer] = useState(0);
+    const [heading, setHeading] = useState(0);
     const [qiblahBearing, setQiblahBearing] = useState(0);
     const [error, setError] = useState(null);
+    const rotationAnim = React.useRef(new Animated.Value(0)).current;
+    const lastValue = React.useRef(0);
 
     useEffect(() => {
         _subscribe();
@@ -17,31 +19,50 @@ const QiblahCompass = () => {
         return () => _unsubscribe();
     }, []);
 
-    const _subscribe = () => {
-        setSubscription(
-            Magnetometer.addListener(data => {
-                setMagnetometer(_angle(data));
-            })
-        );
-        Magnetometer.setUpdateInterval(100);
+    useEffect(() => {
+        // Calculate target rotation
+        let target = qiblahBearing - heading;
+
+        // Calculate difference from last value
+        let diff = target - lastValue.current;
+
+        // Normalize difference to shortest path (-180 to 180)
+        while (diff < -180) diff += 360;
+        while (diff > 180) diff -= 360;
+
+        const newValue = lastValue.current + diff;
+        lastValue.current = newValue;
+
+        Animated.timing(rotationAnim, {
+            toValue: newValue,
+            duration: 500,
+            useNativeDriver: true,
+        }).start();
+    }, [heading, qiblahBearing]);
+
+    const _subscribe = async () => {
+        try {
+            const { status } = await Location.requestForegroundPermissionsAsync();
+            if (status !== 'granted') {
+                setError('Permission to access location was denied');
+                return;
+            }
+
+            const sub = await Location.watchHeadingAsync(obj => {
+                let { trueHeading, magHeading } = obj;
+                // Use trueHeading if available (requires location), else magHeading
+                let heading = trueHeading !== -1 ? trueHeading : magHeading;
+                setHeading(heading);
+            });
+            setSubscription(sub);
+        } catch (err) {
+            console.error('Error subscribing to heading:', err);
+        }
     };
 
     const _unsubscribe = () => {
         subscription && subscription.remove();
         setSubscription(null);
-    };
-
-    const _angle = magnetometer => {
-        let angle = 0;
-        if (magnetometer) {
-            let { x, y } = magnetometer;
-            if (Math.atan2(y, x) >= 0) {
-                angle = Math.atan2(y, x) * (180 / Math.PI);
-            } else {
-                angle = (Math.atan2(y, x) + 2 * Math.PI) * (180 / Math.PI);
-            }
-        }
-        return Math.round(angle);
     };
 
     const calculateQiblah = async () => {
@@ -58,17 +79,10 @@ const QiblahCompass = () => {
         }
     };
 
-    // Calculate rotation: Qiblah Bearing - Device Heading
-    // We want the arrow to point to Qiblah. 
-    // If device is pointing North (0), arrow should point to Qiblah Bearing.
-    // If device rotates right (90), arrow should rotate left (-90) relative to device to stay pointing at Qiblah.
-    // So rotation = qiblahBearing - magnetometer
-    const getDirection = () => {
-        let direction = qiblahBearing - magnetometer;
-        while (direction < 0) direction += 360;
-        while (direction >= 360) direction -= 360;
-        return direction;
-    };
+    const spin = rotationAnim.interpolate({
+        inputRange: [-360, 360],
+        outputRange: ['-360deg', '360deg']
+    });
 
     return (
         <View style={styles.container}>
@@ -82,18 +96,21 @@ const QiblahCompass = () => {
                     <Text style={[styles.cardinal, styles.west]}>W</Text>
 
                     {/* Arrow pointing to Qiblah */}
-                    <View
+                    <Animated.View
                         style={[
                             styles.arrowContainer,
-                            { transform: [{ rotate: `${getDirection()}deg` }] }
+                            { transform: [{ rotate: spin }] }
                         ]}
                     >
+                        <View style={styles.kaabaContainer}>
+                            <View style={styles.kaabaGoldLine} />
+                        </View>
                         <View style={styles.arrow} />
-                    </View>
+                    </Animated.View>
                 </View>
             </View>
             <Text style={styles.bearingText}>
-                Qiblah: {Math.round(qiblahBearing)}° | Heading: {magnetometer}°
+                Qiblah: {Math.round(qiblahBearing)}° | Heading: {Math.round(heading)}°
             </Text>
         </View>
     );
@@ -162,7 +179,23 @@ const styles = StyleSheet.create({
         borderLeftColor: 'transparent',
         borderRightColor: 'transparent',
         borderBottomColor: colors.primary,
-        transform: [{ translateY: -20 }], // Move pivot point to center
+        transform: [{ translateY: -10 }],
+    },
+    kaabaContainer: {
+        width: 24,
+        height: 24,
+        backgroundColor: '#000',
+        borderRadius: 2,
+        transform: [{ translateY: -40 }],
+        position: 'absolute',
+        justifyContent: 'flex-start',
+        alignItems: 'center',
+        paddingTop: 4,
+    },
+    kaabaGoldLine: {
+        width: '100%',
+        height: 3,
+        backgroundColor: '#FFD700',
     },
     bearingText: {
         fontSize: typography.fontSize.s,

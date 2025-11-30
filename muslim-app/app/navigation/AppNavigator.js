@@ -32,7 +32,7 @@ const AppNavigator = () => {
                 <Stack.Screen
                     name="Home"
                     component={HomeScreen}
-                    options={{ title: 'Muslim App', headerShown: false }}
+                    options={{ title: 'إقرأ', headerShown: false }}
                 />
                 <Stack.Screen
                     name="QuranList"

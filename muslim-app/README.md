@@ -1,4 +1,4 @@
-# Muslim App 🕌
+# إقرأ 🕌
 
 A beautiful, offline-first React Native mobile application for Muslims, featuring the complete Holy Quran with a clean and spiritual user interface.
 
