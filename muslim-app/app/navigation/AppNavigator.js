@@ -10,6 +10,7 @@ import CitySelectionScreen from '../screens/CitySelectionScreen';
 import AsmaUlHusnaScreen from '../screens/AsmaUlHusnaScreen';
 import AdhkarScreen from '../screens/AdhkarScreen';
 import HadithSeerahScreen from '../screens/HadithSeerahScreen';
+import QiblahScreen from '../screens/QiblahScreen';
 import { colors } from '../styles/theme';
 
 const Stack = createStackNavigator();
@@ -73,6 +74,11 @@ const AppNavigator = () => {
                     name="CitySelection"
                     component={CitySelectionScreen}
                     options={{ title: 'Select City' }}
+                />
+                <Stack.Screen
+                    name="Qiblah"
+                    component={QiblahScreen}
+                    options={{ title: 'Qiblah Direction' }}
                 />
             </Stack.Navigator>
         </NavigationContainer>

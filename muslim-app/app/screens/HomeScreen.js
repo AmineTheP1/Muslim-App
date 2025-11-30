@@ -4,7 +4,6 @@ import Screen from '../components/Screen';
 import { colors, typography, spacing, shadows } from '../styles/theme';
 import StorageService from '../services/StorageService';
 import { getSurahByNumber } from '../services/QuranService';
-import QiblahCompass from '../components/QiblahCompass';
 
 const HomeScreen = ({ navigation }) => {
     const [lastRead, setLastRead] = useState(null);
@@ -77,7 +76,13 @@ const HomeScreen = ({ navigation }) => {
                         <Text style={styles.cardSubtitle}>Explore the 99 Names of Allah</Text>
                     </TouchableOpacity>
 
-                    <QiblahCompass />
+                    <TouchableOpacity
+                        style={[styles.card, styles.cardQiblah]}
+                        onPress={() => navigation.navigate('Qiblah')}
+                    >
+                        <Text style={styles.cardTitle}>القبلة</Text>
+                        <Text style={styles.cardSubtitle}>Find Qiblah direction</Text>
+                    </TouchableOpacity>
 
                     {lastRead && (
                         <TouchableOpacity
@@ -151,6 +156,10 @@ const styles = StyleSheet.create({
     cardAsma: {
         borderLeftWidth: 5,
         borderLeftColor: colors.accent,
+    },
+    cardQiblah: {
+        borderLeftWidth: 5,
+        borderLeftColor: colors.primary,
     },
     cardContinue: {
         borderLeftWidth: 5,
