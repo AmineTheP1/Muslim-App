@@ -44,8 +44,8 @@ const QuranListScreen = ({ navigation }) => {
         contentContainerStyle={styles.list}
         ListHeaderComponent={(
           <View style={styles.listHeader}>
-            <Text style={styles.listTitle}>Surahs</Text>
-            <Text style={styles.listSubtitle}>114 chapters • Tap to read</Text>
+            <Text style={styles.listTitle}>السور</Text>
+            <Text style={styles.listSubtitle}>114 سور • اضغط للقراءة</Text>
           </View>
         )}
       />

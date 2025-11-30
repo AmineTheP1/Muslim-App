@@ -2,20 +2,15 @@ import React, { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView } from 'react-native';
 import Screen from '../components/Screen';
 import { colors, spacing, typography, shadows } from '../styles/theme';
+import { HADITH_DATA } from '../data/hadith';
+import { normalizeArabic } from '../utils/textUtils';
 
 const TABS = [
   { key: 'hadith', label: 'أحاديث' },
   { key: 'seerah', label: 'السيرة النبوية' },
 ];
 
-const HADITH = [
-  { id: 'h1', arabic: 'إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى', meaning: 'Actions are judged by intentions.', ref: 'متفق عليه' },
-  { id: 'h2', arabic: 'لا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ', meaning: 'None of you truly believes until he loves for his brother what he loves for himself.', ref: 'متفق عليه' },
-  { id: 'h3', arabic: 'مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ', meaning: 'Whoever believes in Allah and the Last Day, let him speak good or remain silent.', ref: 'متفق عليه' },
-  { id: 'h4', arabic: 'الدِّينُ النَّصِيحَةُ', meaning: 'Religion is sincere counsel.', ref: 'رواه مسلم' },
-  { id: 'h5', arabic: 'أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ', meaning: 'The most beloved deeds to Allah are those done consistently, even if small.', ref: 'متفق عليه' },
-  { id: 'h6', arabic: 'مَنْ صَلَّى عَلَيَّ صَلاةً وَاحِدَةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا', meaning: 'Whoever sends blessings upon me once, Allah sends blessings upon him tenfold.', ref: 'رواه مسلم' },
-];
+const HADITH = HADITH_DATA;
 
 const SEERAH = [
   { id: 's1', title: 'الميلاد والنشأة', text: 'وُلِدَ النبيُّ ﷺ في مكة عام الفيل، نشأ على مكارم الأخلاق، واشتهر بالصادق الأمين.' },
@@ -33,15 +28,22 @@ const HadithSeerahScreen = () => {
   const [tab, setTab] = useState('hadith');
   const [query, setQuery] = useState('');
   const data = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = normalizeArabic(query.trim());
     if (tab === 'hadith') {
       const items = HADITH;
       if (!q) return items;
-      return items.filter((x) => x.arabic.includes(query) || x.meaning.toLowerCase().includes(q) || x.ref.toLowerCase().includes(q));
+      return items.filter((x) =>
+        normalizeArabic(x.arabic).includes(q) ||
+        x.meaning.toLowerCase().includes(q.toLowerCase()) ||
+        x.ref.toLowerCase().includes(q.toLowerCase())
+      );
     } else {
       const items = SEERAH;
       if (!q) return items;
-      return items.filter((x) => x.title.includes(query) || x.text.toLowerCase().includes(q));
+      return items.filter((x) =>
+        x.title.includes(query) ||
+        x.text.toLowerCase().includes(query.toLowerCase())
+      );
     }
   }, [tab, query]);
 
