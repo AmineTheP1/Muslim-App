@@ -1,26 +1,60 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Vibration } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Vibration, Switch } from 'react-native';
 import Screen from '../components/Screen';
 import { colors, typography, spacing, shadows } from '../styles/theme';
+import StorageService from '../services/StorageService';
 
 const TasbihScreen = () => {
     const [count, setCount] = useState(0);
     const [target, setTarget] = useState(33);
+    const [isVibrationEnabled, setIsVibrationEnabled] = useState(true);
+    const isMounted = useRef(false);
+
+    useEffect(() => {
+        loadState();
+    }, []);
+
+    useEffect(() => {
+        if (isMounted.current) {
+            saveState();
+        } else {
+            isMounted.current = true;
+        }
+    }, [count, target, isVibrationEnabled]);
+
+    const loadState = async () => {
+        const state = await StorageService.getTasbihState();
+        if (state) {
+            setCount(state.count);
+            setTarget(state.target);
+            setIsVibrationEnabled(state.isVibrationEnabled ?? true);
+        }
+    };
+
+    const saveState = async () => {
+        await StorageService.saveTasbihState({
+            count,
+            target,
+            isVibrationEnabled
+        });
+    };
 
     const handleIncrement = () => {
         const newCount = count + 1;
         setCount(newCount);
 
-        if (target !== Infinity && newCount % target === 0) {
-            Vibration.vibrate(500);
-        } else {
-            Vibration.vibrate(50);
+        if (isVibrationEnabled) {
+            if (target !== Infinity && newCount % target === 0) {
+                Vibration.vibrate(200); // Longer vibration for target reached
+            } else {
+                Vibration.vibrate(10); // Very subtle vibration for tap
+            }
         }
     };
 
     const handleReset = () => {
         setCount(0);
-        Vibration.vibrate(100);
+        if (isVibrationEnabled) Vibration.vibrate(50);
     };
 
     const toggleTarget = () => {
@@ -33,11 +67,22 @@ const TasbihScreen = () => {
         <Screen style={styles.container}>
             <View style={styles.header}>
                 <Text style={styles.title}>Tasbih</Text>
-                <TouchableOpacity onPress={toggleTarget} style={styles.targetButton}>
-                    <Text style={styles.targetText}>
-                        Target: {target === Infinity ? '∞' : target}
-                    </Text>
-                </TouchableOpacity>
+                <View style={styles.headerControls}>
+                    <View style={styles.vibrationControl}>
+                        <Text style={styles.vibrationLabel}>Vibration</Text>
+                        <Switch
+                            value={isVibrationEnabled}
+                            onValueChange={setIsVibrationEnabled}
+                            trackColor={{ false: colors.border, true: colors.primaryLight }}
+                            thumbColor={isVibrationEnabled ? colors.primary : colors.surface}
+                        />
+                    </View>
+                    <TouchableOpacity onPress={toggleTarget} style={styles.targetButton}>
+                        <Text style={styles.targetText}>
+                            Target: {target === Infinity ? '∞' : target}
+                        </Text>
+                    </TouchableOpacity>
+                </View>
             </View>
 
             <TouchableOpacity
@@ -72,10 +117,25 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         marginBottom: spacing.xl,
     },
+    headerControls: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.m,
+    },
     title: {
         fontSize: typography.fontSize.xxl,
         fontWeight: 'bold',
         color: colors.primary,
+    },
+    vibrationControl: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginRight: spacing.m,
+    },
+    vibrationLabel: {
+        fontSize: typography.fontSize.s,
+        color: colors.textSecondary,
+        marginRight: spacing.xs,
     },
     targetButton: {
         padding: spacing.s,

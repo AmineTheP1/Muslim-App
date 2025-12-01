@@ -8,6 +8,7 @@ const KEYS = {
     SELECTED_CITY: '@selected_city',
     QURAN_BOOKMARKS: '@quran_bookmarks',
     LAST_READ: '@last_read',
+    TASBIH_STATE: '@tasbih_state',
 };
 
 class StorageService {
@@ -119,7 +120,7 @@ class StorageService {
         try {
             const list = await this.getBookmarks();
             const exists = list.some(b => b.number === bookmark.number);
-            const next = exists ? list : [{...bookmark, createdAt: Date.now()}, ...list];
+            const next = exists ? list : [{ ...bookmark, createdAt: Date.now() }, ...list];
             await AsyncStorage.setItem(KEYS.QURAN_BOOKMARKS, JSON.stringify(next));
             return next;
         } catch (error) {
@@ -168,6 +169,23 @@ class StorageService {
         } catch (error) {
             console.error('Error getting last read:', error);
             return null;
+        }
+    }
+    static async saveTasbihState(state) {
+        try {
+            await AsyncStorage.setItem(KEYS.TASBIH_STATE, JSON.stringify(state));
+        } catch (error) {
+            console.error('Error saving tasbih state:', error);
+        }
+    }
+
+    static async getTasbihState() {
+        try {
+            const data = await AsyncStorage.getItem(KEYS.TASBIH_STATE);
+            return data ? JSON.parse(data) : { count: 0, target: 33, isVibrationEnabled: true };
+        } catch (error) {
+            console.error('Error getting tasbih state:', error);
+            return { count: 0, target: 33, isVibrationEnabled: true };
         }
     }
 }
