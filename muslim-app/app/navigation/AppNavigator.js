@@ -11,6 +11,7 @@ import AsmaUlHusnaScreen from '../screens/AsmaUlHusnaScreen';
 import AdhkarScreen from '../screens/AdhkarScreen';
 import HadithSeerahScreen from '../screens/HadithSeerahScreen';
 import QiblahScreen from '../screens/QiblahScreen';
+import TasbihScreen from '../screens/TasbihScreen';
 import { colors } from '../styles/theme';
 
 const Stack = createStackNavigator();
@@ -79,6 +80,11 @@ const AppNavigator = () => {
                     name="Qiblah"
                     component={QiblahScreen}
                     options={{ title: 'Qiblah Direction' }}
+                />
+                <Stack.Screen
+                    name="Tasbih"
+                    component={TasbihScreen}
+                    options={{ title: 'Tasbih' }}
                 />
             </Stack.Navigator>
         </NavigationContainer>
