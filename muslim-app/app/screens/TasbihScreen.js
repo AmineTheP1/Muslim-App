@@ -40,11 +40,17 @@ const TasbihScreen = () => {
     };
 
     const handleIncrement = () => {
+        if (target !== Infinity && count >= target) {
+            setCount(0);
+            if (isVibrationEnabled) Vibration.vibrate(50);
+            return;
+        }
+
         const newCount = count + 1;
         setCount(newCount);
 
         if (isVibrationEnabled) {
-            if (target !== Infinity && newCount % target === 0) {
+            if (target !== Infinity && newCount === target) {
                 Vibration.vibrate(200); // Longer vibration for target reached
             } else {
                 Vibration.vibrate(10); // Very subtle vibration for tap
@@ -66,10 +72,10 @@ const TasbihScreen = () => {
     return (
         <Screen style={styles.container}>
             <View style={styles.header}>
-                <Text style={styles.title}>Tasbih</Text>
+                <Text style={styles.title}>التسبيح</Text>
                 <View style={styles.headerControls}>
                     <View style={styles.vibrationControl}>
-                        <Text style={styles.vibrationLabel}>Vibration</Text>
+                        <Text style={styles.vibrationLabel}>الاهتزاز</Text>
                         <Switch
                             value={isVibrationEnabled}
                             onValueChange={setIsVibrationEnabled}
@@ -92,13 +98,13 @@ const TasbihScreen = () => {
             >
                 <View style={styles.circle}>
                     <Text style={styles.countText}>{count}</Text>
-                    <Text style={styles.tapText}>Tap to Count</Text>
+                    <Text style={styles.tapText}>اضغط لزيادة العد</Text>
                 </View>
             </TouchableOpacity>
 
             <View style={styles.controls}>
                 <TouchableOpacity style={styles.resetButton} onPress={handleReset}>
-                    <Text style={styles.resetText}>Reset</Text>
+                    <Text style={styles.resetText}>إعادة تعيين العد</Text>
                 </TouchableOpacity>
             </View>
         </Screen>
