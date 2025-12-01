@@ -64,6 +64,14 @@ const HomeScreen = ({ navigation }) => {
                         <Text style={styles.cardSubtitle}>Find Qiblah direction</Text>
                     </TouchableOpacity>
 
+                    <TouchableOpacity
+                        style={[styles.card, styles.cardTasbih]}
+                        onPress={() => navigation.navigate('Tasbih')}
+                    >
+                        <Text style={styles.cardTitle}>التسبيح</Text>
+                        <Text style={styles.cardSubtitle}>Digital Tasbih Counter</Text>
+                    </TouchableOpacity>
+
 
                 </View>
             </ScrollView>
@@ -132,6 +140,10 @@ const styles = StyleSheet.create({
     cardQiblah: {
         borderLeftWidth: 5,
         borderLeftColor: colors.primary,
+    },
+    cardTasbih: {
+        borderLeftWidth: 5,
+        borderLeftColor: colors.accent,
     },
 
 
