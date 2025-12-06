@@ -31,6 +31,16 @@ A beautiful, offline-first React Native mobile application featuring:
 - Fast and responsive performance
 - Built with Expo and React Native
 
+## 📸 App Screenshots
+
+| Home Screen | Quran Reader |
+|:-----------:|:------------:|
+| ![Home Screen Placeholder](https://via.placeholder.com/300x600?text=Home+Screen) | ![Quran Reader Placeholder](https://via.placeholder.com/300x600?text=Quran+Reader) |
+
+| Prayer Times | Qiblah Compass |
+|:------------:|:--------------:|
+| ![Prayer Times Placeholder](https://via.placeholder.com/300x600?text=Prayer+Times) | ![Qiblah Compass Placeholder](https://via.placeholder.com/300x600?text=Qiblah+Compass) |
+
 ## 🗂️ Repository Structure
 
 ```
