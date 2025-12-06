@@ -35,11 +35,12 @@ A beautiful, offline-first React Native mobile application featuring:
 
 | Home Screen | Quran Reader |
 |:-----------:|:------------:|
-| ![Home Screen Placeholder](https://via.placeholder.com/300x600?text=Home+Screen) | ![Quran Reader Placeholder](https://via.placeholder.com/300x600?text=Quran+Reader) |
+| ![Home Screen](https://github.com/user-attachments/assets/16e53548-b066-489d-9923-74040c6474eb) | ![Quran Reader](https://github.com/user-attachments/assets/c0d6d0b4-4cc5-404f-aa39-0ea10c28fb49) |
+
 
 | Prayer Times | Qiblah Compass |
 |:------------:|:--------------:|
-| ![Prayer Times Placeholder](https://via.placeholder.com/300x600?text=Prayer+Times) | ![Qiblah Compass Placeholder](https://via.placeholder.com/300x600?text=Qiblah+Compass) |
+| ![Prayer Time](https://github.com/user-attachments/assets/c24b97cb-307d-4d7a-8798-730ff43ed9e3)|  ![Qiblah Compass](https://github.com/user-attachments/assets/e60a4d64-7ec3-49ed-af18-51e5a6012a77)|
 
 ## 🗂️ Repository Structure
 
