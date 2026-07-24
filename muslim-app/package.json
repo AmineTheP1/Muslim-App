@@ -1,32 +1,27 @@
 {
   "name": "muslim-app",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "main": "index.js",
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "echo \"No tests specified\" && exit 0"
+    "test": "jest --runInBand",
+    "test:watch": "jest --watch",
+    "validate": "npm test && npx expo export --platform web --output-dir dist-validation"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "^2.2.0",
     "@react-navigation/native": "^7.1.22",
     "@react-navigation/stack": "^7.6.8",
-    "@tabby_ai/hijri-converter": "^1.0.5",
     "adhan": "^4.4.3",
     "babel-preset-expo": "^54.0.7",
     "expo": "~54.0.25",
     "expo-asset": "~12.0.10",
-    "expo-file-system": "~19.0.19",
     "expo-location": "~19.0.7",
-    "expo-notifications": "~0.32.13",
-    "expo-sensors": "^15.0.7",
     "expo-sqlite": "~16.0.9",
     "expo-status-bar": "~3.0.8",
-    "hijri-date": "^0.2.2",
-    "moment": "^2.30.1",
-    "moment-hijri": "^3.0.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-native": "0.81.5",
@@ -35,5 +30,12 @@
     "react-native-screens": "~4.16.0",
     "react-native-web": "^0.21.0"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "@testing-library/react-native": "^14.0.1",
+    "jest-expo": "~54.0.17"
+  },
+  "jest": {
+    "preset": "jest-expo"
+  }
 }

@@ -28,63 +28,64 @@ const AppNavigator = () => {
                     headerTitleStyle: {
                         fontWeight: 'bold',
                     },
+                    headerTitleAlign: 'center',
                     cardStyle: { backgroundColor: colors.background },
                 }}
             >
                 <Stack.Screen
                     name="Home"
                     component={HomeScreen}
-                    options={{ title: 'إقرأ', headerShown: false }}
+                    options={{ title: 'اقرأ', headerShown: false }}
                 />
                 <Stack.Screen
                     name="QuranList"
                     component={QuranListScreen}
-                    options={{ title: 'Surahs' }}
+                    options={{ title: 'سور القرآن الكريم' }}
                 />
                 <Stack.Screen
                     name="QuranReader"
                     component={QuranReaderScreen}
-                    options={{ title: 'Read' }}
+                    options={{ title: 'القراءة' }}
                 />
                 <Stack.Screen
                     name="Bookmarks"
                     component={BookmarksScreen}
-                    options={{ title: 'Bookmarks' }}
+                    options={{ title: 'المفضلة' }}
                 />
                 <Stack.Screen
                     name="PrayerTimes"
                     component={PrayerTimesScreen}
-                    options={{ title: 'Prayer Times' }}
+                    options={{ title: 'مواقيت الصلاة' }}
                 />
                 <Stack.Screen
                     name="AsmaUlHusna"
                     component={AsmaUlHusnaScreen}
-                    options={{ title: 'Asma Ul Husna' }}
+                    options={{ title: 'أسماء الله الحسنى' }}
                 />
                 <Stack.Screen
                     name="Adhkar"
                     component={AdhkarScreen}
-                    options={{ title: 'Adhkar' }}
+                    options={{ title: 'الأذكار' }}
                 />
                 <Stack.Screen
                     name="HadithSeerah"
                     component={HadithSeerahScreen}
-                    options={{ title: 'Hadith & Seerah' }}
+                    options={{ title: 'الحديث والسيرة' }}
                 />
                 <Stack.Screen
                     name="CitySelection"
                     component={CitySelectionScreen}
-                    options={{ title: 'Select City' }}
+                    options={{ title: 'اختيار المدينة' }}
                 />
                 <Stack.Screen
                     name="Qiblah"
                     component={QiblahScreen}
-                    options={{ title: 'Qiblah Direction' }}
+                    options={{ title: 'اتجاه القبلة' }}
                 />
                 <Stack.Screen
                     name="Tasbih"
                     component={TasbihScreen}
-                    options={{ title: 'Tasbih' }}
+                    options={{ title: 'التسبيح' }}
                 />
             </Stack.Navigator>
         </NavigationContainer>

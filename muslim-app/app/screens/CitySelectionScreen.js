@@ -4,48 +4,7 @@ import Screen from '../components/Screen';
 import { colors, spacing, typography } from '../styles/theme';
 import LocationService from '../services/LocationService';
 import StorageService from '../services/StorageService';
-
-// A small list of major cities for demonstration
-// In a real app, this would come from an API or a larger local database
-const MAJOR_CITIES = [
-    { city: 'Casablanca', country: 'Morocco', latitude: 33.5731, longitude: -7.5898 },
-    { city: 'Rabat', country: 'Morocco', latitude: 34.0209, longitude: -6.8416 },
-    { city: 'Fes', country: 'Morocco', latitude: 34.0331, longitude: -5.0003 },
-    { city: 'Marrakech', country: 'Morocco', latitude: 31.6295, longitude: -7.9811 },
-    { city: 'Tangier', country: 'Morocco', latitude: 35.7595, longitude: -5.8340 },
-    { city: 'Agadir', country: 'Morocco', latitude: 30.4278, longitude: -9.5981 },
-    { city: 'Meknes', country: 'Morocco', latitude: 33.8935, longitude: -5.5547 },
-    { city: 'Oujda', country: 'Morocco', latitude: 34.6814, longitude: -1.9076 },
-    { city: 'Kenitra', country: 'Morocco', latitude: 34.2610, longitude: -6.5802 },
-    { city: 'Tetouan', country: 'Morocco', latitude: 35.5785, longitude: -5.3684 },
-    { city: 'Mecca', country: 'Saudi Arabia', latitude: 21.4225, longitude: 39.8262 },
-    { city: 'Medina', country: 'Saudi Arabia', latitude: 24.5247, longitude: 39.5692 },
-    { city: 'London', country: 'United Kingdom', latitude: 51.5074, longitude: -0.1278 },
-    { city: 'New York', country: 'United States', latitude: 40.7128, longitude: -74.0060 },
-    { city: 'Paris', country: 'France', latitude: 48.8566, longitude: 2.3522 },
-    { city: 'Istanbul', country: 'Turkey', latitude: 41.0082, longitude: 28.9784 },
-    { city: 'Dubai', country: 'UAE', latitude: 25.2048, longitude: 55.2708 },
-    { city: 'Cairo', country: 'Egypt', latitude: 30.0444, longitude: 31.2357 },
-    { city: 'Jakarta', country: 'Indonesia', latitude: -6.2088, longitude: 106.8456 },
-    { city: 'Kuala Lumpur', country: 'Malaysia', latitude: 3.1390, longitude: 101.6869 },
-    { city: 'Riyadh', country: 'Saudi Arabia', latitude: 24.7136, longitude: 46.6753 },
-    { city: 'Karachi', country: 'Pakistan', latitude: 24.8607, longitude: 67.0011 },
-    { city: 'Dhaka', country: 'Bangladesh', latitude: 23.8103, longitude: 90.4125 },
-    { city: 'Tehran', country: 'Iran', latitude: 35.6892, longitude: 51.3890 },
-    { city: 'Baghdad', country: 'Iraq', latitude: 33.3152, longitude: 44.3661 },
-    { city: 'Doha', country: 'Qatar', latitude: 25.2854, longitude: 51.5310 },
-    { city: 'Kuwait City', country: 'Kuwait', latitude: 29.3759, longitude: 47.9774 },
-    { city: 'Amman', country: 'Jordan', latitude: 31.9454, longitude: 35.9284 },
-    { city: 'Muscat', country: 'Oman', latitude: 23.5859, longitude: 58.4059 },
-    { city: 'Manama', country: 'Bahrain', latitude: 26.2285, longitude: 50.5860 },
-    { city: 'Tunis', country: 'Tunisia', latitude: 36.8065, longitude: 10.1815 },
-    { city: 'Algiers', country: 'Algeria', latitude: 36.7538, longitude: 3.0588 },
-    { city: 'Berlin', country: 'Germany', latitude: 52.5200, longitude: 13.4050 },
-    { city: 'Toronto', country: 'Canada', latitude: 43.6532, longitude: -79.3832 },
-    { city: 'Sydney', country: 'Australia', latitude: -33.8688, longitude: 151.2093 },
-    { city: 'Tokyo', country: 'Japan', latitude: 35.6762, longitude: 139.6503 },
-    { city: 'Moscow', country: 'Russia', latitude: 55.7558, longitude: 37.6173 },
-];
+import { getDeviceTimeZone, MAJOR_CITIES } from '../data/cities';
 
 const CitySelectionScreen = ({ navigation }) => {
     const [searchQuery, setSearchQuery] = useState('');
@@ -79,7 +38,15 @@ const CitySelectionScreen = ({ navigation }) => {
     const handleUseCurrentLocation = async () => {
         setLoadingLocation(true);
         try {
-            const location = await LocationService.getCompleteLocation();
+            // GPS coordinates are enough for prayer calculations. Avoid reverse
+            // geocoding so this flow remains fully local and works offline.
+            const coordinates = await LocationService.getCurrentLocation();
+            const location = {
+                ...coordinates,
+                city: 'Current location',
+                country: 'Device GPS',
+                timezone: getDeviceTimeZone(),
+            };
             await StorageService.saveLocation(location);
             navigation.goBack();
         } catch (error) {
@@ -97,9 +64,14 @@ const CitySelectionScreen = ({ navigation }) => {
         <TouchableOpacity
             style={styles.cityItem}
             onPress={() => handleSelectCity(item)}
+            accessibilityRole="button"
+            accessibilityLabel={`Select ${item.city}, ${item.country}`}
         >
-            <Text style={styles.cityName}>{item.city}</Text>
-            <Text style={styles.countryName}>{item.country}</Text>
+            <View>
+                <Text style={styles.cityName}>{item.city}</Text>
+                <Text style={styles.countryName}>{item.country}</Text>
+            </View>
+            <Text style={styles.timezone}>{item.timezone}</Text>
         </TouchableOpacity>
     );
 
@@ -116,6 +88,8 @@ const CitySelectionScreen = ({ navigation }) => {
                     value={searchQuery}
                     onChangeText={setSearchQuery}
                     placeholderTextColor={colors.textSecondary}
+                    autoCorrect={false}
+                    accessibilityLabel="Search cities"
                 />
             </View>
 
@@ -123,6 +97,8 @@ const CitySelectionScreen = ({ navigation }) => {
                 style={styles.currentLocationButton}
                 onPress={handleUseCurrentLocation}
                 disabled={loadingLocation}
+                accessibilityRole="button"
+                accessibilityLabel="Use current GPS location"
             >
                 {loadingLocation ? (
                     <ActivityIndicator size="small" color={colors.white} />
@@ -136,6 +112,10 @@ const CitySelectionScreen = ({ navigation }) => {
                 renderItem={renderItem}
                 keyExtractor={item => `${item.city}-${item.country}`}
                 contentContainerStyle={styles.listContent}
+                keyboardShouldPersistTaps="handled"
+                ListEmptyComponent={
+                    <Text style={styles.emptyText}>No offline city matches your search.</Text>
+                }
             />
         </Screen>
     );
@@ -188,6 +168,9 @@ const styles = StyleSheet.create({
         paddingVertical: spacing.m,
         borderBottomWidth: 1,
         borderBottomColor: colors.border,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
     },
     cityName: {
         fontSize: typography.fontSize.m,
@@ -198,6 +181,19 @@ const styles = StyleSheet.create({
         fontSize: typography.fontSize.s,
         color: colors.textSecondary,
         marginTop: 2,
+    },
+    timezone: {
+        fontSize: typography.fontSize.xs,
+        color: colors.textSecondary,
+        marginLeft: spacing.m,
+        textAlign: 'right',
+        flexShrink: 1,
+    },
+    emptyText: {
+        color: colors.textSecondary,
+        fontSize: typography.fontSize.m,
+        textAlign: 'center',
+        paddingVertical: spacing.xl,
     },
 });
 

@@ -1,7 +1,6 @@
-import { Coordinates, CalculationMethod, PrayerTimes, Prayer, Qibla } from 'adhan';
+import { Coordinates, CalculationMethod, PrayerTimes, Madhab, Qibla } from 'adhan';
 
 class PrayerService {
-    // Available calculation methods
     static METHODS = {
         MWL: 'MuslimWorldLeague',
         ISNA: 'NorthAmerica',
@@ -16,19 +15,120 @@ class PrayerService {
         TURKEY: 'Turkey',
     };
 
+    static METHOD_LABELS = {
+        MWL: 'Muslim World League',
+        ISNA: 'ISNA (North America)',
+        EGYPT: 'Egyptian Authority',
+        MAKKAH: 'Umm al-Qura (Makkah)',
+        KARACHI: 'University of Karachi',
+        DUBAI: 'Dubai',
+        KUWAIT: 'Kuwait',
+        QATAR: 'Qatar',
+        SINGAPORE: 'Singapore',
+        TEHRAN: 'Tehran',
+        TURKEY: 'Türkiye (Diyanet)',
+    };
+
+    static DEFAULT_METHOD = 'MWL';
+
+    static DEFAULT_ASR_METHOD = 'Standard';
+
+    static PRAYER_ORDER = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+    static validateCoordinates(latitude, longitude) {
+        if (
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180
+        ) {
+            throw new Error('Invalid coordinates');
+        }
+    }
+
+    static getCalculationParameters(methodName = this.DEFAULT_METHOD, asrMethod = this.DEFAULT_ASR_METHOD) {
+        const normalizedMethod = Object.prototype.hasOwnProperty.call(this.METHODS, methodName)
+            ? methodName
+            : this.DEFAULT_METHOD;
+        const factoryName = this.METHODS[normalizedMethod];
+        const factory = CalculationMethod[factoryName];
+
+        if (typeof factory !== 'function') {
+            throw new Error(`Unsupported calculation method: ${normalizedMethod}`);
+        }
+
+        const params = factory();
+        params.madhab = asrMethod === 'Hanafi' ? Madhab.Hanafi : Madhab.Shafi;
+        return params;
+    }
+
+    /**
+     * Adhan expects the year, month and day for the location whose prayer times
+     * are being calculated. Convert the instant to that city's civil date, but
+     * keep it as a local Date because Adhan reads it with getFullYear/getMonth.
+     */
+    static getCalculationDate(date = new Date(), timeZone) {
+        if (!timeZone) {
+            return date;
+        }
+
+        try {
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone,
+                year: 'numeric',
+                month: 'numeric',
+                day: 'numeric',
+            }).formatToParts(date);
+            const values = parts.reduce((result, part) => {
+                if (part.type !== 'literal') {
+                    result[part.type] = Number(part.value);
+                }
+                return result;
+            }, {});
+
+            if (!values.year || !values.month || !values.day) {
+                return date;
+            }
+
+            // Noon avoids daylight-saving transitions that can occur at midnight.
+            return new Date(values.year, values.month - 1, values.day, 12, 0, 0, 0);
+        } catch (error) {
+            console.warn(`Could not use timezone "${timeZone}", using the device date instead.`, error);
+            return date;
+        }
+    }
+
+    static buildPrayerTimes(latitude, longitude, calculationDate, methodName, asrMethod) {
+        this.validateCoordinates(latitude, longitude);
+        const coordinates = new Coordinates(latitude, longitude);
+        const params = this.getCalculationParameters(methodName, asrMethod);
+        return {
+            coordinates,
+            prayerTimes: new PrayerTimes(coordinates, calculationDate, params),
+        };
+    }
+
     /**
      * Calculate prayer times for a location
      */
-    static calculatePrayerTimes(latitude, longitude, date = new Date(), methodName = 'ISNA', asrMethod = 'Standard') {
-        const coordinates = new Coordinates(latitude, longitude);
-        const params = CalculationMethod[this.METHODS[methodName]]();
-
-        // Set Asr calculation method
-        if (asrMethod === 'Hanafi') {
-            params.madhab = 'Hanafi';
-        }
-
-        const prayerTimes = new PrayerTimes(coordinates, date, params);
+    static calculatePrayerTimes(
+        latitude,
+        longitude,
+        date = new Date(),
+        methodName = this.DEFAULT_METHOD,
+        asrMethod = this.DEFAULT_ASR_METHOD,
+        timeZone
+    ) {
+        const calculationDate = this.getCalculationDate(date, timeZone);
+        const { coordinates, prayerTimes } = this.buildPrayerTimes(
+            latitude,
+            longitude,
+            calculationDate,
+            methodName,
+            asrMethod
+        );
 
         return {
             fajr: prayerTimes.fajr,
@@ -44,36 +144,78 @@ class PrayerService {
     /**
      * Get current prayer name
      */
-    static getCurrentPrayer(latitude, longitude) {
-        const coordinates = new Coordinates(latitude, longitude);
-        const params = CalculationMethod.NorthAmerica();
-        const prayerTimes = new PrayerTimes(coordinates, new Date(), params);
-
-        return prayerTimes.currentPrayer();
+    static getCurrentPrayer(
+        latitude,
+        longitude,
+        date = new Date(),
+        methodName = this.DEFAULT_METHOD,
+        asrMethod = this.DEFAULT_ASR_METHOD,
+        timeZone
+    ) {
+        const calculationDate = this.getCalculationDate(date, timeZone);
+        const { prayerTimes } = this.buildPrayerTimes(
+            latitude,
+            longitude,
+            calculationDate,
+            methodName,
+            asrMethod
+        );
+        return prayerTimes.currentPrayer(date);
     }
 
     /**
      * Get next prayer name and time
      */
-    static getNextPrayer(latitude, longitude) {
-        const coordinates = new Coordinates(latitude, longitude);
-        const params = CalculationMethod.NorthAmerica();
-        let date = new Date();
-        let prayerTimes = new PrayerTimes(coordinates, date, params);
-        let next = prayerTimes.nextPrayer();
-        let nextTime = prayerTimes.timeForPrayer(next);
+    static getNextPrayer(
+        latitude,
+        longitude,
+        date = new Date(),
+        methodName = this.DEFAULT_METHOD,
+        asrMethod = this.DEFAULT_ASR_METHOD,
+        timeZone
+    ) {
+        const calculationDate = this.getCalculationDate(date, timeZone);
+        const { prayerTimes } = this.buildPrayerTimes(
+            latitude,
+            longitude,
+            calculationDate,
+            methodName,
+            asrMethod
+        );
+        const nextName = this.PRAYER_ORDER.find(name => {
+            const prayerTime = prayerTimes[name];
+            return prayerTime instanceof Date &&
+                !Number.isNaN(prayerTime.getTime()) &&
+                prayerTime.getTime() > date.getTime();
+        });
 
-        // If next prayer is None (after Isha), get Fajr for tomorrow
-        if (next === 'none') {
-            date.setDate(date.getDate() + 1);
-            prayerTimes = new PrayerTimes(coordinates, date, params);
-            next = 'fajr';
-            nextTime = prayerTimes.fajr;
+        if (nextName) {
+            return {
+                name: nextName,
+                time: prayerTimes[nextName],
+            };
         }
 
+        const tomorrow = new Date(
+            calculationDate.getFullYear(),
+            calculationDate.getMonth(),
+            calculationDate.getDate() + 1,
+            12,
+            0,
+            0,
+            0
+        );
+        const { prayerTimes: tomorrowPrayerTimes } = this.buildPrayerTimes(
+            latitude,
+            longitude,
+            tomorrow,
+            methodName,
+            asrMethod
+        );
+
         return {
-            name: next,
-            time: nextTime,
+            name: 'fajr',
+            time: tomorrowPrayerTimes.fajr,
         };
     }
 
@@ -82,18 +224,19 @@ class PrayerService {
      */
     static getTimeUntilNextPrayer(nextPrayerTime) {
         const now = new Date();
-        let diff = nextPrayerTime - now;
+        const prayerTimestamp = nextPrayerTime instanceof Date
+            ? nextPrayerTime.getTime()
+            : new Date(nextPrayerTime).getTime();
 
-        // If diff is negative, it means next prayer is tomorrow (handled in getNextPrayer, but safety check)
-        if (diff < 0) {
-            // This shouldn't happen if getNextPrayer returns tomorrow's time, 
-            // but if it does, we add 24 hours
-            diff += 24 * 60 * 60 * 1000;
+        if (Number.isNaN(prayerTimestamp)) {
+            throw new Error('Invalid next prayer time');
         }
 
-        const hours = Math.floor(diff / (1000 * 60 * 60));
-        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+        const diff = Math.max(0, prayerTimestamp - now.getTime());
+        const totalSeconds = Math.ceil(diff / 1000);
+        const hours = Math.floor(totalSeconds / (60 * 60));
+        const minutes = Math.floor((totalSeconds % (60 * 60)) / 60);
+        const seconds = totalSeconds % 60;
 
         return { hours, minutes, seconds, totalMilliseconds: diff };
     }
@@ -101,15 +244,15 @@ class PrayerService {
     /**
      * Get Hijri date using Intl.DateTimeFormat 
      */
-    static getHijriDate(date = new Date()) {
+    static getHijriDate(date = new Date(), timeZone) {
         try {
-            // Use Intl.DateTimeFormat with islamic-umalqura calendar
             const options = {
                 calendar: 'islamic-umalqura',
                 day: 'numeric',
                 month: 'long',
                 year: 'numeric',
-                weekday: 'long'
+                weekday: 'long',
+                ...(timeZone ? { timeZone } : {}),
             };
             const formatter = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', options);
             const formattedDate = formatter.format(date);
@@ -141,17 +284,33 @@ class PrayerService {
     /**
      * Format time for display - defaults to 24-hour format
      */
-    static formatTime(date, use24Hour = true) {
-        const hours = date.getHours();
-        const mins = date.getMinutes();
-
-        if (use24Hour) {
-            return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
+    static formatTime(date, use24Hour = true, timeZone) {
+        if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
+            return '--:--';
         }
 
-        const period = hours >= 12 ? 'PM' : 'AM';
-        const displayHours = hours % 12 || 12;
-        return `${displayHours}:${mins.toString().padStart(2, '0')} ${period}`;
+        try {
+            return new Intl.DateTimeFormat(use24Hour ? 'en-GB' : 'en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: !use24Hour,
+                ...(timeZone ? { timeZone } : {}),
+            }).format(date);
+        } catch (error) {
+            console.warn(`Could not format time in timezone "${timeZone}".`, error);
+            const hours = date.getHours();
+            const minutes = date.getMinutes().toString().padStart(2, '0');
+            if (use24Hour) {
+                return `${hours.toString().padStart(2, '0')}:${minutes}`;
+            }
+            const period = hours >= 12 ? 'PM' : 'AM';
+            return `${hours % 12 || 12}:${minutes} ${period}`;
+        }
+    }
+
+    static getQiblahDirection(latitude, longitude) {
+        this.validateCoordinates(latitude, longitude);
+        return Qibla(new Coordinates(latitude, longitude));
     }
 
     /**

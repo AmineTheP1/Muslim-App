@@ -1,116 +1,227 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Image, Platform, Animated } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, Animated, ActivityIndicator } from 'react-native';
 import * as Location from 'expo-location';
 import { colors, spacing, shadows, typography } from '../styles/theme';
 import PrayerService from '../services/PrayerService';
 import LocationService from '../services/LocationService';
+import StorageService from '../services/StorageService';
 
 const QiblahCompass = () => {
-    const [subscription, setSubscription] = useState(null);
-    const [heading, setHeading] = useState(0);
-    const [qiblahBearing, setQiblahBearing] = useState(0);
+    const [heading, setHeading] = useState(null);
+    const [headingAccuracy, setHeadingAccuracy] = useState(null);
+    const [qiblahBearing, setQiblahBearing] = useState(null);
+    const [locationLabel, setLocationLabel] = useState(null);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const rotationAnim = React.useRef(new Animated.Value(0)).current;
-    const lastValue = React.useRef(0);
+    const [notice, setNotice] = useState(null);
+    const subscriptionRef = useRef(null);
+    const rotationAnim = useRef(new Animated.Value(0)).current;
+    const lastValue = useRef(0);
 
     useEffect(() => {
-        _subscribe();
-        calculateQiblah();
-        return () => _unsubscribe();
+        let active = true;
+
+        const startCompass = async () => {
+            setLoading(true);
+            setError(null);
+            setNotice(null);
+
+            let savedLocation = null;
+            try {
+                savedLocation = await StorageService.getLocation();
+            } catch (storageError) {
+                console.error('Could not read the saved Qiblah location:', storageError);
+                if (active) {
+                    setNotice('The saved location could not be read.');
+                }
+            }
+
+            let qiblahLocation = null;
+            try {
+                const currentLocation = await LocationService.getCurrentLocation();
+                qiblahLocation = currentLocation;
+                if (active) {
+                    setLocationLabel('Current GPS location');
+                }
+            } catch (locationError) {
+                console.info('Current GPS location is unavailable for Qiblah.', locationError);
+                if (savedLocation) {
+                    qiblahLocation = savedLocation;
+                    if (active) {
+                        setLocationLabel(savedLocation.city || 'Saved location');
+                        setNotice('GPS is unavailable. The bearing below uses your saved location.');
+                    }
+                } else if (active) {
+                    setError('Location is required to calculate Qiblah. Allow location access or select a city first.');
+                }
+            }
+
+            if (qiblahLocation && active) {
+                try {
+                    const bearing = PrayerService.getQiblahDirection(
+                        qiblahLocation.latitude,
+                        qiblahLocation.longitude
+                    );
+                    setQiblahBearing(bearing);
+                } catch (calculationError) {
+                    console.error('Could not calculate Qiblah:', calculationError);
+                    setError('The Qiblah direction could not be calculated for this location.');
+                }
+            }
+
+            try {
+                const permission = await Location.getForegroundPermissionsAsync();
+                if (permission.status !== 'granted') {
+                    if (active) {
+                        setNotice(currentNotice => (
+                            currentNotice
+                                ? `${currentNotice} Allow location access to use the live compass.`
+                                : 'Allow location access to use the live compass heading.'
+                        ));
+                    }
+                    return;
+                }
+
+                const subscription = await Location.watchHeadingAsync(
+                    headingData => {
+                        if (!active) {
+                            return;
+                        }
+
+                        const measuredHeading = headingData.trueHeading >= 0
+                            ? headingData.trueHeading
+                            : headingData.magHeading;
+                        if (Number.isFinite(measuredHeading)) {
+                            setHeading((measuredHeading + 360) % 360);
+                        }
+                        setHeadingAccuracy(
+                            Number.isFinite(headingData.accuracy) ? headingData.accuracy : null
+                        );
+                    },
+                    reason => {
+                        if (active) {
+                            setError(`Compass sensor error: ${reason}`);
+                        }
+                    }
+                );
+
+                if (!active) {
+                    subscription.remove();
+                    return;
+                }
+                subscriptionRef.current = subscription;
+            } catch (sensorError) {
+                console.error('Error subscribing to compass heading:', sensorError);
+                if (active) {
+                    setError('The compass sensor is unavailable on this device.');
+                }
+            } finally {
+                if (active) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        startCompass();
+
+        return () => {
+            active = false;
+            rotationAnim.stopAnimation();
+            if (subscriptionRef.current) {
+                subscriptionRef.current.remove();
+                subscriptionRef.current = null;
+            }
+        };
     }, []);
 
     useEffect(() => {
-        // Calculate target rotation
-        let target = qiblahBearing - heading;
+        if (!Number.isFinite(heading) || !Number.isFinite(qiblahBearing)) {
+            return;
+        }
 
-        // Calculate difference from last value
+        const target = qiblahBearing - heading;
         let diff = target - lastValue.current;
 
-        // Normalize difference to shortest path (-180 to 180)
         while (diff < -180) diff += 360;
         while (diff > 180) diff -= 360;
 
         const newValue = lastValue.current + diff;
         lastValue.current = newValue;
 
+        rotationAnim.stopAnimation();
         Animated.timing(rotationAnim, {
             toValue: newValue,
-            duration: 500,
+            duration: 250,
             useNativeDriver: true,
         }).start();
     }, [heading, qiblahBearing]);
 
-    const _subscribe = async () => {
-        try {
-            const { status } = await Location.requestForegroundPermissionsAsync();
-            if (status !== 'granted') {
-                setError('Permission to access location was denied');
-                return;
-            }
-
-            const sub = await Location.watchHeadingAsync(obj => {
-                let { trueHeading, magHeading } = obj;
-                // Use trueHeading if available (requires location), else magHeading
-                let heading = trueHeading !== -1 ? trueHeading : magHeading;
-                setHeading(heading);
-            });
-            setSubscription(sub);
-        } catch (err) {
-            console.error('Error subscribing to heading:', err);
-        }
-    };
-
-    const _unsubscribe = () => {
-        subscription && subscription.remove();
-        setSubscription(null);
-    };
-
-    const calculateQiblah = async () => {
-        try {
-            const location = await LocationService.getCompleteLocation();
-            if (location) {
-                const { latitude, longitude } = location;
-                const bearing = PrayerService.calculatePrayerTimes(latitude, longitude).qibla;
-                setQiblahBearing(bearing);
-            }
-        } catch (err) {
-            setError('Could not get location');
-            console.error(err);
-        }
-    };
-
     const spin = rotationAnim.interpolate({
-        inputRange: [-360, 360],
-        outputRange: ['-360deg', '360deg']
+        inputRange: [0, 360],
+        outputRange: ['0deg', '360deg']
     });
+
+    const angularDifference = Number.isFinite(heading) && Number.isFinite(qiblahBearing)
+        ? Math.abs((((qiblahBearing - heading) + 540) % 360) - 180)
+        : null;
+    const isAligned = angularDifference !== null && angularDifference <= 5;
+    const calibrationMessage = heading === null
+        ? 'Waiting for a compass reading…'
+        : headingAccuracy >= 2
+            ? 'Compass calibrated'
+            : 'Calibration needed: move your phone in a figure-eight away from metal.';
 
     return (
         <View style={styles.container}>
             <Text style={styles.title}>القبلة</Text>
+            {locationLabel && <Text style={styles.locationText}>{locationLabel}</Text>}
+
+            {error && (
+                <View style={styles.errorCard}>
+                    <Text style={styles.errorText}>{error}</Text>
+                </View>
+            )}
+            {notice && <Text style={styles.noticeText}>{notice}</Text>}
+
             <View style={styles.compassContainer}>
-                {/* Compass Dial (Static or rotating with device - simplified here as static background) */}
                 <View style={styles.dial}>
                     <Text style={[styles.cardinal, styles.north]}>N</Text>
                     <Text style={[styles.cardinal, styles.east]}>E</Text>
                     <Text style={[styles.cardinal, styles.south]}>S</Text>
                     <Text style={[styles.cardinal, styles.west]}>W</Text>
 
-                    {/* Arrow pointing to Qiblah */}
-                    <Animated.View
-                        style={[
-                            styles.arrowContainer,
-                            { transform: [{ rotate: spin }] }
-                        ]}
-                    >
-                        <View style={styles.kaabaContainer}>
-                            <View style={styles.kaabaGoldLine} />
-                        </View>
-                        <View style={styles.arrow} />
-                    </Animated.View>
+                    {Number.isFinite(heading) && Number.isFinite(qiblahBearing) ? (
+                        <Animated.View
+                            accessible
+                            accessibilityLabel={`Qiblah arrow, ${Math.round(angularDifference)} degrees from alignment`}
+                            style={[
+                                styles.arrowContainer,
+                                { transform: [{ rotate: spin }] }
+                            ]}
+                        >
+                            <View style={styles.kaabaContainer}>
+                                <View style={styles.kaabaGoldLine} />
+                            </View>
+                            <View style={styles.arrow} />
+                        </Animated.View>
+                    ) : (
+                        <ActivityIndicator size="large" color={colors.primary} />
+                    )}
                 </View>
             </View>
-            <Text style={styles.bearingText}>
-                Qiblah: {Math.round(qiblahBearing)}° | Heading: {Math.round(heading)}°
+
+            {Number.isFinite(qiblahBearing) && (
+                <Text style={styles.bearingText}>
+                    Qiblah bearing: {Math.round(qiblahBearing)}°
+                    {Number.isFinite(heading) ? ` · Heading: ${Math.round(heading)}°` : ''}
+                </Text>
+            )}
+            {isAligned && <Text style={styles.alignedText}>Aligned with Qiblah</Text>}
+            <Text style={[
+                styles.calibrationText,
+                headingAccuracy !== null && headingAccuracy < 2 && styles.calibrationWarning,
+            ]}>
+                {loading ? 'Starting compass…' : calibrationMessage}
             </Text>
         </View>
     );
@@ -131,7 +242,34 @@ const styles = StyleSheet.create({
         fontSize: typography.fontSize.xl,
         color: colors.primaryDark,
         fontWeight: 'bold',
+        marginBottom: spacing.xs,
+    },
+    locationText: {
+        color: colors.textSecondary,
+        fontSize: typography.fontSize.s,
         marginBottom: spacing.m,
+    },
+    errorCard: {
+        backgroundColor: '#FDECEE',
+        borderColor: colors.error,
+        borderRadius: spacing.s,
+        borderWidth: 1,
+        marginBottom: spacing.m,
+        padding: spacing.s,
+        width: '100%',
+    },
+    errorText: {
+        color: colors.error,
+        fontSize: typography.fontSize.s,
+        lineHeight: 20,
+        textAlign: 'center',
+    },
+    noticeText: {
+        color: colors.textSecondary,
+        fontSize: typography.fontSize.s,
+        lineHeight: 20,
+        marginBottom: spacing.m,
+        textAlign: 'center',
     },
     compassContainer: {
         width: 200,
@@ -200,6 +338,23 @@ const styles = StyleSheet.create({
     bearingText: {
         fontSize: typography.fontSize.s,
         color: colors.textSecondary,
+        textAlign: 'center',
+    },
+    alignedText: {
+        color: colors.primary,
+        fontSize: typography.fontSize.m,
+        fontWeight: 'bold',
+        marginTop: spacing.s,
+    },
+    calibrationText: {
+        color: colors.primary,
+        fontSize: typography.fontSize.s,
+        lineHeight: 20,
+        marginTop: spacing.s,
+        textAlign: 'center',
+    },
+    calibrationWarning: {
+        color: colors.error,
     },
 });
 

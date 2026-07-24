@@ -1,12 +1,19 @@
 import React from 'react';
-import { SafeAreaView, StatusBar, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../styles/theme';
 
-const Screen = ({ children, style }) => {
+const Screen = ({
+    children,
+    style,
+    edges = ['left', 'right', 'bottom'],
+    statusBarStyle = 'light',
+}) => {
     return (
-        <SafeAreaView style={[styles.screen, style]}>
-            <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
-            <View style={[styles.view, style]}>
+        <SafeAreaView style={[styles.screen, style]} edges={edges}>
+            <StatusBar style={statusBarStyle} />
+            <View style={styles.view}>
                 {children}
             </View>
         </SafeAreaView>

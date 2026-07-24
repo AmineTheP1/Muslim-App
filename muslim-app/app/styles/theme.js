@@ -7,13 +7,15 @@ export const colors = {
   backgroundAlt: '#FAF7F0',
   surface: '#F5F5F5',
   text: '#1A1A1A',
-  textSecondary: '#757575',
-  accent: '#D4AF37', // Gold for verses/numbers
+  textSecondary: '#5F6368',
+  accent: '#806000', // Dark gold that remains readable on light surfaces
   accentLight: '#E7CF78',
   white: '#FFFFFF',
   black: '#000000',
   border: '#E0E0E0',
   error: '#B00020',
+  success: '#216E39',
+  warning: '#8A4B00',
 };
 
 export const spacing = {

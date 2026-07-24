@@ -3,7 +3,7 @@ import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'r
 import Screen from '../components/Screen';
 import { colors, spacing, typography, shadows } from '../styles/theme';
 
-const NAMES = [
+export const NAMES = [
   { id: 1, arabic: 'الرحمن', transliteration: 'Ar-Rahman', meaning: 'The Most Merciful' },
   { id: 2, arabic: 'الرحيم', transliteration: 'Ar-Rahim', meaning: 'The Most Compassionate' },
   { id: 3, arabic: 'الملك', transliteration: 'Al-Malik', meaning: 'The King' },
@@ -68,41 +68,41 @@ const NAMES = [
   { id: 62, arabic: 'الحي', transliteration: 'Al-Hayy', meaning: 'The Ever-Living' },
   { id: 63, arabic: 'القيوم', transliteration: 'Al-Qayyum', meaning: 'The Sustainer, Self Subsisting' },
   { id: 64, arabic: 'الواجد', transliteration: 'Al-Wajid', meaning: 'The Finder' },
-  { id: 65, arabic: 'الواحد', transliteration: 'Al-Wahid', meaning: 'The One' },
-  { id: 66, arabic: 'الاحد', transliteration: 'Al-Ahad', meaning: 'The Indivisible' },
-  { id: 67, arabic: 'الصمد', transliteration: 'As-Samad', meaning: 'The Self-Sufficient' },
-  { id: 68, arabic: 'القادر', transliteration: 'Al-Qadir', meaning: 'The All-Capable' },
-  { id: 69, arabic: 'المقتدر', transliteration: 'Al-Muqtadir', meaning: 'The All-Powerful' },
-  { id: 70, arabic: 'المقدم', transliteration: 'Al-Muqaddim', meaning: 'The Expediter' },
-  { id: 71, arabic: 'المؤخر', transliteration: 'Al-Mu’akhkhir', meaning: 'The Delayer' },
-  { id: 72, arabic: 'الأول', transliteration: 'Al-Awwal', meaning: 'The First' },
-  { id: 73, arabic: 'الأخر', transliteration: 'Al-Akhir', meaning: 'The Last' },
-  { id: 74, arabic: 'الظاهر', transliteration: 'Az-Zahir', meaning: 'The Manifest' },
-  { id: 75, arabic: 'الباطن', transliteration: 'Al-Batin', meaning: 'The Hidden' },
-  { id: 76, arabic: 'المتعالي', transliteration: 'Al-Muta‘ali', meaning: 'The Self Exalted' },
-  { id: 77, arabic: 'البر', transliteration: 'Al-Barr', meaning: 'The Source of Goodness' },
-  { id: 78, arabic: 'التواب', transliteration: 'At-Tawwab', meaning: 'The Accepter of Repentance' },
-  { id: 79, arabic: 'المنتقم', transliteration: 'Al-Muntaqim', meaning: 'The Avenger' },
-  { id: 80, arabic: 'العفو', transliteration: 'Al-‘Afuw', meaning: 'The Supreme Pardoner' },
-  { id: 81, arabic: 'الرؤوف', transliteration: 'Ar-Ra’uf', meaning: 'The Most Kind' },
-  { id: 82, arabic: 'مالك الملك', transliteration: 'Malik-ul-Mulk', meaning: 'Owner of Sovereignty' },
-  { id: 83, arabic: 'ذو الجلال و الإكرام', transliteration: 'Dhul-Jalaali wal-Ikram', meaning: 'Lord of Majesty and Honour' },
-  { id: 84, arabic: 'المقسط', transliteration: 'Al-Muqsit', meaning: 'The Just One' },
-  { id: 85, arabic: 'الجامع', transliteration: 'Al-Jami‘', meaning: 'The Gatherer, The Uniter' },
-  { id: 86, arabic: 'الغني', transliteration: 'Al-Ghani', meaning: 'The Self-Sufficient' },
-  { id: 87, arabic: 'المغني', transliteration: 'Al-Mughni', meaning: 'The Bestower of Sufficiency' },
-  { id: 88, arabic: 'المانع', transliteration: 'Al-Mani‘', meaning: 'The Withholder' },
-  { id: 89, arabic: 'الضار', transliteration: 'Ad-Darr', meaning: 'The Distresser' },
-  { id: 90, arabic: 'النافع', transliteration: 'An-Nafi‘', meaning: 'The Propitious, Benefactor' },
-  { id: 91, arabic: 'النور', transliteration: 'An-Nur', meaning: 'The Light' },
-  { id: 92, arabic: 'الهادي', transliteration: 'Al-Hadi', meaning: 'The Guide' },
-  { id: 93, arabic: 'البديع', transliteration: 'Al-Badi‘', meaning: 'The Originator, Unique' },
-  { id: 94, arabic: 'الباقي', transliteration: 'Al-Baqi', meaning: 'The Everlasting' },
-  { id: 95, arabic: 'الوارث', transliteration: 'Al-Warith', meaning: 'The Inheritor' },
-  { id: 96, arabic: 'الرشيد', transliteration: 'Ar-Rashid', meaning: 'The Righteous Guide' },
-  { id: 97, arabic: 'الصبور', transliteration: 'As-Sabur', meaning: 'The Most Patient' },
-  { id: 98, arabic: 'المؤمن', transliteration: 'Al-Mu’min', meaning: 'The Giver of Faith and Security' },
-  { id: 99, arabic: 'الوالي', transliteration: 'Al-Wali', meaning: 'The Guardian, Patron' },
+  { id: 65, arabic: 'الماجد', transliteration: 'Al-Maajid', meaning: 'The Most Noble' },
+  { id: 66, arabic: 'الواحد', transliteration: 'Al-Wahid', meaning: 'The One' },
+  { id: 67, arabic: 'الأحد', transliteration: 'Al-Ahad', meaning: 'The Indivisible' },
+  { id: 68, arabic: 'الصمد', transliteration: 'As-Samad', meaning: 'The Self-Sufficient' },
+  { id: 69, arabic: 'القادر', transliteration: 'Al-Qadir', meaning: 'The All-Capable' },
+  { id: 70, arabic: 'المقتدر', transliteration: 'Al-Muqtadir', meaning: 'The All-Powerful' },
+  { id: 71, arabic: 'المقدم', transliteration: 'Al-Muqaddim', meaning: 'The Expediter' },
+  { id: 72, arabic: 'المؤخر', transliteration: 'Al-Mu’akhkhir', meaning: 'The Delayer' },
+  { id: 73, arabic: 'الأول', transliteration: 'Al-Awwal', meaning: 'The First' },
+  { id: 74, arabic: 'الآخر', transliteration: 'Al-Akhir', meaning: 'The Last' },
+  { id: 75, arabic: 'الظاهر', transliteration: 'Az-Zahir', meaning: 'The Manifest' },
+  { id: 76, arabic: 'الباطن', transliteration: 'Al-Batin', meaning: 'The Hidden' },
+  { id: 77, arabic: 'الوالي', transliteration: 'Al-Waali', meaning: 'The Governor' },
+  { id: 78, arabic: 'المتعالي', transliteration: 'Al-Muta‘ali', meaning: 'The Self-Exalted' },
+  { id: 79, arabic: 'البر', transliteration: 'Al-Barr', meaning: 'The Source of Goodness' },
+  { id: 80, arabic: 'التواب', transliteration: 'At-Tawwab', meaning: 'The Accepter of Repentance' },
+  { id: 81, arabic: 'المنتقم', transliteration: 'Al-Muntaqim', meaning: 'The Avenger' },
+  { id: 82, arabic: 'العفو', transliteration: 'Al-‘Afuw', meaning: 'The Supreme Pardoner' },
+  { id: 83, arabic: 'الرؤوف', transliteration: 'Ar-Ra’uf', meaning: 'The Most Kind' },
+  { id: 84, arabic: 'مالك الملك', transliteration: 'Malik-ul-Mulk', meaning: 'Owner of Sovereignty' },
+  { id: 85, arabic: 'ذو الجلال والإكرام', transliteration: 'Dhul-Jalaali wal-Ikram', meaning: 'Lord of Majesty and Honour' },
+  { id: 86, arabic: 'المقسط', transliteration: 'Al-Muqsit', meaning: 'The Just One' },
+  { id: 87, arabic: 'الجامع', transliteration: 'Al-Jami‘', meaning: 'The Gatherer, The Uniter' },
+  { id: 88, arabic: 'الغني', transliteration: 'Al-Ghani', meaning: 'The Self-Sufficient' },
+  { id: 89, arabic: 'المغني', transliteration: 'Al-Mughni', meaning: 'The Bestower of Sufficiency' },
+  { id: 90, arabic: 'المانع', transliteration: 'Al-Mani‘', meaning: 'The Withholder' },
+  { id: 91, arabic: 'الضار', transliteration: 'Ad-Darr', meaning: 'The Distresser' },
+  { id: 92, arabic: 'النافع', transliteration: 'An-Nafi‘', meaning: 'The Benefactor' },
+  { id: 93, arabic: 'النور', transliteration: 'An-Nur', meaning: 'The Light' },
+  { id: 94, arabic: 'الهادي', transliteration: 'Al-Hadi', meaning: 'The Guide' },
+  { id: 95, arabic: 'البديع', transliteration: 'Al-Badi‘', meaning: 'The Incomparable Originator' },
+  { id: 96, arabic: 'الباقي', transliteration: 'Al-Baqi', meaning: 'The Everlasting' },
+  { id: 97, arabic: 'الوارث', transliteration: 'Al-Warith', meaning: 'The Inheritor' },
+  { id: 98, arabic: 'الرشيد', transliteration: 'Ar-Rashid', meaning: 'The Righteous Guide' },
+  { id: 99, arabic: 'الصبور', transliteration: 'As-Sabur', meaning: 'The Most Patient' },
 ];
 
 const AsmaUlHusnaScreen = () => {
@@ -120,7 +120,14 @@ const AsmaUlHusnaScreen = () => {
   }, [query]);
 
   const renderItem = ({ item }) => (
-    <TouchableOpacity style={styles.card} onPress={() => setExpanded(expanded === item.id ? null : item.id)}>
+    <TouchableOpacity
+      style={styles.card}
+      onPress={() => setExpanded(expanded === item.id ? null : item.id)}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.arabic}، ${item.transliteration}`}
+      accessibilityHint="اضغط لعرض المعنى"
+      accessibilityState={{ expanded: expanded === item.id }}
+    >
       <View style={styles.rowTop}>
         <View style={styles.numberBadge}>
           <Text style={styles.number}>{String(item.id).padStart(2, '0')}</Text>
@@ -145,6 +152,7 @@ const AsmaUlHusnaScreen = () => {
           value={query}
           onChangeText={setQuery}
           textAlign="right"
+          accessibilityLabel="البحث في أسماء الله الحسنى"
         />
       </View>
       <FlatList
@@ -153,6 +161,7 @@ const AsmaUlHusnaScreen = () => {
         renderItem={renderItem}
         contentContainerStyle={styles.list}
         initialNumToRender={20}
+        ListEmptyComponent={<Text style={styles.emptyText}>لا توجد نتائج مطابقة</Text>}
       />
     </Screen>
   );
@@ -240,6 +249,12 @@ const styles = StyleSheet.create({
   meaning: {
     fontSize: typography.fontSize.m,
     color: colors.text,
+  },
+  emptyText: {
+    padding: spacing.xl,
+    color: colors.textSecondary,
+    fontSize: typography.fontSize.m,
+    textAlign: 'center',
   },
 });
 

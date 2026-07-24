@@ -48,21 +48,23 @@ const HadithSeerahScreen = () => {
   }, [tab, query]);
 
   const renderHadith = ({ item }) => (
-    <TouchableOpacity style={styles.card}>
+    <View style={styles.card} accessible accessibilityLabel={`${item.arabic}. ${item.meaning}. ${item.ref}`}>
       <Text style={styles.hadithArabic}>{item.arabic}</Text>
       <View style={styles.hadithMeta}>
         <Text style={styles.hadithMeaning}>{item.meaning}</Text>
         <Text style={styles.hadithRef}>{item.ref}</Text>
       </View>
-    </TouchableOpacity>
+    </View>
   );
 
   const renderSeerah = ({ item }) => (
-    <TouchableOpacity style={styles.card}>
+    <View style={styles.card} accessible accessibilityLabel={`${item.title}. ${item.text}`}>
       <Text style={styles.seerahTitle}>{item.title}</Text>
       <Text style={styles.seerahText}>{item.text}</Text>
-    </TouchableOpacity>
+    </View>
   );
+
+  const emptyState = <Text style={styles.emptyText}>لا توجد نتائج مطابقة</Text>;
 
   return (
     <Screen style={styles.container}>
@@ -75,6 +77,7 @@ const HadithSeerahScreen = () => {
           value={query}
           onChangeText={setQuery}
           textAlign="right"
+          accessibilityLabel="البحث في الأحاديث والسيرة"
         />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabsContent}>
           {TABS.map((t) => (
@@ -85,9 +88,9 @@ const HadithSeerahScreen = () => {
         </ScrollView>
       </View>
       {tab === 'hadith' ? (
-        <FlatList data={data} keyExtractor={(item) => item.id} renderItem={renderHadith} contentContainerStyle={styles.list} initialNumToRender={12} />
+        <FlatList data={data} keyExtractor={(item) => item.id} renderItem={renderHadith} contentContainerStyle={styles.list} initialNumToRender={12} ListEmptyComponent={emptyState} />
       ) : (
-        <FlatList data={data} keyExtractor={(item) => item.id} renderItem={renderSeerah} contentContainerStyle={styles.list} initialNumToRender={12} />
+        <FlatList data={data} keyExtractor={(item) => item.id} renderItem={renderSeerah} contentContainerStyle={styles.list} initialNumToRender={12} ListEmptyComponent={emptyState} />
       )}
     </Screen>
   );
@@ -192,8 +195,14 @@ const styles = StyleSheet.create({
   seerahText: {
     fontSize: typography.fontSize.m,
     color: colors.text,
-    textAlign: 'left',
+    textAlign: 'right',
     lineHeight: 28,
+  },
+  emptyText: {
+    padding: spacing.xl,
+    color: colors.textSecondary,
+    fontSize: typography.fontSize.m,
+    textAlign: 'center',
   },
 });
 

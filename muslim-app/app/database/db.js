@@ -1,21 +1,66 @@
 import * as SQLite from 'expo-sqlite';
+import { Platform } from 'react-native';
 import quranData from '../assets/quran/quran_data.json';
 
-let db;
+const DATABASE_NAME = 'quran.db';
+const DATABASE_VERSION = 3;
+const EXPECTED_SURAH_COUNT = 114;
+const EXPECTED_AYAH_COUNT = 6236;
+
+let databasePromise = null;
+let initializationPromise = null;
 
 export const getDBConnection = async () => {
-    if (db) {
-        return db;
+    if (!databasePromise) {
+        databasePromise = SQLite.openDatabaseAsync(DATABASE_NAME).catch((error) => {
+            databasePromise = null;
+            throw error;
+        });
     }
-    db = await SQLite.openDatabaseAsync('quran.db');
-    return db;
+
+    return databasePromise;
 };
 
-export const initDatabase = async () => {
-    try {
-        const db = await getDBConnection();
+const validateBundledQuran = () => {
+    if (
+        !Array.isArray(quranData.surahs)
+        || !Array.isArray(quranData.ayahs)
+        || quranData.surahs.length !== EXPECTED_SURAH_COUNT
+        || quranData.ayahs.length !== EXPECTED_AYAH_COUNT
+    ) {
+        throw new Error('The bundled Quran data is incomplete.');
+    }
 
-        await db.execAsync(`
+    const ayahNumbers = new Set();
+    const ayahCounts = new Map();
+
+    for (const ayah of quranData.ayahs) {
+        if (
+            !Number.isInteger(ayah.number)
+            || !Number.isInteger(ayah.surahNumber)
+            || !Number.isInteger(ayah.numberInSurah)
+            || typeof ayah.text !== 'string'
+            || ayah.text.trim().length === 0
+            || ayahNumbers.has(ayah.number)
+        ) {
+            throw new Error('The bundled Quran data failed its integrity check.');
+        }
+
+        ayahNumbers.add(ayah.number);
+        ayahCounts.set(ayah.surahNumber, (ayahCounts.get(ayah.surahNumber) || 0) + 1);
+    }
+
+    for (const surah of quranData.surahs) {
+        if (ayahCounts.get(surah.number) !== surah.numberOfAyahs) {
+            throw new Error(`The bundled ayah count for surah ${surah.number} is incorrect.`);
+        }
+    }
+};
+
+const createSchema = async (database) => {
+    await database.execAsync(`
+      PRAGMA foreign_keys = ON;
+
       CREATE TABLE IF NOT EXISTS surahs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         number INTEGER UNIQUE,
@@ -35,72 +80,105 @@ export const initDatabase = async () => {
         juz INTEGER,
         FOREIGN KEY (surahNumber) REFERENCES surahs (number)
       );
-    `);
 
-        console.log('Tables created successfully');
-        await seedDatabase(db);
-    } catch (error) {
-        console.error('Error initializing database:', error);
+      CREATE INDEX IF NOT EXISTS idx_ayahs_surah_number
+        ON ayahs (surahNumber, numberInSurah);
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_ayahs_global_number
+        ON ayahs (number);
+
+      CREATE TABLE IF NOT EXISTS db_version (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        version INTEGER NOT NULL
+      );
+    `);
+};
+
+const seedDatabase = async (database) => {
+    const versionResult = await database.getFirstAsync(
+        'SELECT version FROM db_version WHERE id = 1'
+    );
+    const currentVersion = versionResult ? versionResult.version : 0;
+
+    if (currentVersion >= DATABASE_VERSION) {
+        return;
+    }
+
+    validateBundledQuran();
+
+    const migrate = async (transaction) => {
+        await transaction.execAsync(`
+          DELETE FROM ayahs;
+          DELETE FROM surahs;
+        `);
+
+        for (const surah of quranData.surahs) {
+            await transaction.runAsync(
+                `INSERT INTO surahs (
+                    number,
+                    name,
+                    englishName,
+                    englishNameTranslation,
+                    numberOfAyahs,
+                    revelationType
+                ) VALUES (?, ?, ?, ?, ?, ?)`,
+                [
+                    surah.number,
+                    surah.name,
+                    surah.englishName,
+                    surah.englishNameTranslation,
+                    surah.numberOfAyahs,
+                    surah.revelationType,
+                ]
+            );
+        }
+
+        for (const ayah of quranData.ayahs) {
+            await transaction.runAsync(
+                `INSERT INTO ayahs (
+                    surahNumber,
+                    numberInSurah,
+                    text,
+                    number,
+                    juz
+                ) VALUES (?, ?, ?, ?, ?)`,
+                [
+                    ayah.surahNumber,
+                    ayah.numberInSurah,
+                    ayah.text,
+                    ayah.number,
+                    ayah.juz,
+                ]
+            );
+        }
+
+        await transaction.runAsync(
+            'INSERT OR REPLACE INTO db_version (id, version) VALUES (1, ?)',
+            [DATABASE_VERSION]
+        );
+    };
+
+    if (Platform.OS === 'web') {
+        await database.withTransactionAsync(() => migrate(database));
+    } else {
+        await database.withExclusiveTransactionAsync(migrate);
     }
 };
 
-const seedDatabase = async (db) => {
-    try {
-        // Database version - increment this when you want to force a re-seed
-        const DB_VERSION = 2; // Changed from 1 to force re-seed with complete Quran
+const initializeDatabase = async () => {
+    const database = await getDBConnection();
+    await createSchema(database);
+    await seedDatabase(database);
+    return database;
+};
 
-        // Create version table if it doesn't exist
-        await db.execAsync(`
-      CREATE TABLE IF NOT EXISTS db_version (
-        id INTEGER PRIMARY KEY CHECK (id = 1),
-        version INTEGER
-      );
-    `);
-
-        const versionResult = await db.getFirstAsync('SELECT version FROM db_version WHERE id = 1');
-        const currentVersion = versionResult ? versionResult.version : 0;
-
-        if (currentVersion < DB_VERSION) {
-            console.log(`Upgrading database from version ${currentVersion} to ${DB_VERSION}...`);
-
-            // Clear existing data
-            await db.execAsync(`
-        DELETE FROM ayahs;
-        DELETE FROM surahs;
-      `);
-
-            console.log('Seeding database with complete Quran data...');
-
-            // Use transaction for faster inserts
-            await db.withTransactionAsync(async () => {
-                // Insert Surahs
-                for (const surah of quranData.surahs) {
-                    await db.runAsync(
-                        'INSERT INTO surahs (number, name, englishName, englishNameTranslation, numberOfAyahs, revelationType) VALUES (?, ?, ?, ?, ?, ?)',
-                        [surah.number, surah.name, surah.englishName, surah.englishNameTranslation, surah.numberOfAyahs, surah.revelationType]
-                    );
-                }
-
-                // Insert Ayahs
-                for (const ayah of quranData.ayahs) {
-                    await db.runAsync(
-                        'INSERT INTO ayahs (surahNumber, numberInSurah, text, number, juz) VALUES (?, ?, ?, ?, ?)',
-                        [ayah.surahNumber, ayah.numberInSurah, ayah.text, ayah.number, ayah.juz]
-                    );
-                }
-
-                // Update version
-                await db.runAsync(
-                    'INSERT OR REPLACE INTO db_version (id, version) VALUES (1, ?)',
-                    [DB_VERSION]
-                );
-            });
-
-            console.log(`Database seeded successfully with ${quranData.surahs.length} surahs and ${quranData.ayahs.length} ayahs`);
-        } else {
-            console.log('Database is up to date');
-        }
-    } catch (error) {
-        console.error('Error seeding database:', error);
+export const initDatabase = () => {
+    if (!initializationPromise) {
+        initializationPromise = initializeDatabase().catch((error) => {
+            initializationPromise = null;
+            console.error('Error initializing the local Quran database:', error);
+            throw error;
+        });
     }
+
+    return initializationPromise;
 };
