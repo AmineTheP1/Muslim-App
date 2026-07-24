@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "إقرأ",
+    "name": "اقرأ",
     "slug": "muslim-app",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -25,7 +25,13 @@
     },
     "plugins": [
       "expo-sqlite",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "اسمح لتطبيق اقرأ باستخدام موقعك لحساب مواقيت الصلاة واتجاه القبلة محليًا."
+        }
+      ]
     ]
   }
 }

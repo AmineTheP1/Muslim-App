@@ -1,4 +1,9 @@
-export const ADHKAR_DATA = {
+import {
+    QURANIC_ADHKAR_CATEGORY_NOTES,
+    QURANIC_ADHKAR_DATA,
+} from './quranicAdhkar';
+
+const LEGACY_ADHKAR_DATA = {
     "أذكار الصباح": [
         {
             "category": "أذكار الصباح",
@@ -905,3 +910,10 @@ export const ADHKAR_DATA = {
         }
     ]
 };
+
+export const ADHKAR_DATA = {
+    ...LEGACY_ADHKAR_DATA,
+    ...QURANIC_ADHKAR_DATA,
+};
+
+export const ADHKAR_CATEGORY_NOTES = QURANIC_ADHKAR_CATEGORY_NOTES;

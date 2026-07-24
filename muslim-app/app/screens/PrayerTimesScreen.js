@@ -1,10 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator, TouchableOpacity } from 'react-native';
 import Screen from '../components/Screen';
 import { colors, spacing, typography, shadows } from '../styles/theme';
 import PrayerService from '../services/PrayerService';
 import LocationService from '../services/LocationService';
 import StorageService from '../services/StorageService';
+import { getDeviceTimeZone } from '../data/cities';
+
+const METHOD_OPTIONS = Object.keys(PrayerService.METHODS);
+const ASR_OPTIONS = [
+    { value: 'Standard', label: 'Standard (Shafi)' },
+    { value: 'Hanafi', label: 'Hanafi' },
+];
+
+const getDateKey = date => (
+    `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
+);
 
 const PrayerTimesScreen = ({ navigation }) => {
     const [prayerTimes, setPrayerTimes] = useState(null);
@@ -14,91 +25,215 @@ const PrayerTimesScreen = ({ navigation }) => {
     const [timeRemaining, setTimeRemaining] = useState(null);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [calculationMethod, setCalculationMethod] = useState(PrayerService.DEFAULT_METHOD);
+    const [asrMethod, setAsrMethod] = useState(PrayerService.DEFAULT_ASR_METHOD);
+    const [calculationDay, setCalculationDay] = useState(null);
+    const [settingsExpanded, setSettingsExpanded] = useState(false);
+    const [savingSettings, setSavingSettings] = useState(false);
+    const [error, setError] = useState(null);
+    const requestIdRef = useRef(0);
+    const mountedRef = useRef(true);
 
-    useEffect(() => {
-        loadPrayerTimes();
+    const calculateForLocation = useCallback((
+        selectedLocation,
+        selectedMethod,
+        selectedAsrMethod,
+        instant = new Date()
+    ) => {
+        const timezone = selectedLocation.timezone;
+        const times = PrayerService.calculatePrayerTimes(
+            selectedLocation.latitude,
+            selectedLocation.longitude,
+            instant,
+            selectedMethod,
+            selectedAsrMethod,
+            timezone
+        );
+        const next = PrayerService.getNextPrayer(
+            selectedLocation.latitude,
+            selectedLocation.longitude,
+            instant,
+            selectedMethod,
+            selectedAsrMethod,
+            timezone
+        );
+        const cityDate = PrayerService.getCalculationDate(instant, timezone);
 
-        // Add focus listener to reload when returning from CitySelection
-        const unsubscribe = navigation.addListener('focus', () => {
-            loadPrayerTimes();
-        });
+        setPrayerTimes(times);
+        setNextPrayer(next);
+        setTimeRemaining(PrayerService.getTimeUntilNextPrayer(next.time));
+        setHijriDate(PrayerService.getHijriDate(instant, timezone));
+        setCalculationDay(getDateKey(cityDate));
+    }, []);
 
-        // Update countdown every second
-        const interval = setInterval(updateCountdown, 1000);
-
-        return () => {
-            clearInterval(interval);
-            unsubscribe();
-        };
-    }, [navigation]);
-
-    const loadPrayerTimes = async () => {
+    const loadPrayerTimes = useCallback(async ({ showLoading = true } = {}) => {
+        const requestId = ++requestIdRef.current;
         try {
-            setLoading(true);
+            if (showLoading) {
+                setLoading(true);
+            }
+            setError(null);
 
-            // Try to get saved location first
             let savedLocation = await StorageService.getLocation();
+            let storageWarning = null;
 
             if (!savedLocation) {
-                // Get current location
                 try {
-                    savedLocation = await LocationService.getCompleteLocation();
-                    await StorageService.saveLocation(savedLocation);
-                } catch (error) {
-                    // If location fails, use a default location (Mecca)
-                    console.log('Location permission denied, using default location');
+                    const coordinates = await LocationService.getCurrentLocation();
                     savedLocation = {
-                        latitude: 21.4225,
-                        longitude: 39.8262,
-                        city: 'Mecca',
-                        country: 'Saudi Arabia',
+                        ...coordinates,
+                        city: 'Current location',
+                        country: 'Device GPS',
+                        timezone: getDeviceTimeZone(),
                     };
-                    await StorageService.saveLocation(savedLocation);
+                    try {
+                        await StorageService.saveLocation(savedLocation);
+                    } catch (saveError) {
+                        console.error('Could not persist current location:', saveError);
+                        storageWarning = 'Prayer times are available, but the location could not be saved.';
+                    }
+                } catch (locationError) {
+                    console.info('A location must be selected before calculating prayer times.', locationError);
+                    if (mountedRef.current && requestId === requestIdRef.current) {
+                        setLocation(null);
+                        setPrayerTimes(null);
+                        setNextPrayer(null);
+                        setTimeRemaining(null);
+                        setError('Location access is unavailable. Choose a city from the offline list or try GPS again.');
+                    }
+                    return;
                 }
             }
 
+            const [selectedMethod, selectedAsrMethod] = await Promise.all([
+                StorageService.getCalculationMethod(),
+                StorageService.getAsrMethod(),
+            ]);
+
+            if (!mountedRef.current || requestId !== requestIdRef.current) {
+                return;
+            }
+
             setLocation(savedLocation);
-
-            const times = await PrayerService.calculatePrayerTimes(
-                savedLocation.latitude,
-                savedLocation.longitude,
-                new Date(),
-                await StorageService.getCalculationMethod(),
-                'Standard',
-                savedLocation
-            );
-            setPrayerTimes(times);
-
-            // Get Hijri date
-            const hijri = PrayerService.getHijriDate();
-            setHijriDate(hijri);
-
-            // Get next prayer
-            const next = await PrayerService.getNextPrayer(
-                savedLocation.latitude,
-                savedLocation.longitude,
-                savedLocation
-            );
-            setNextPrayer(next);
-
+            setCalculationMethod(selectedMethod);
+            setAsrMethod(selectedAsrMethod);
+            calculateForLocation(savedLocation, selectedMethod, selectedAsrMethod);
+            setError(storageWarning);
         } catch (error) {
             console.error('Error loading prayer times:', error);
+            if (mountedRef.current && requestId === requestIdRef.current) {
+                setError('Prayer times could not be loaded from local storage. Pull to retry.');
+            }
         } finally {
-            setLoading(false);
-            setRefreshing(false);
+            if (mountedRef.current && requestId === requestIdRef.current) {
+                setLoading(false);
+                setRefreshing(false);
+            }
         }
-    };
+    }, [calculateForLocation]);
 
-    const updateCountdown = () => {
-        if (nextPrayer && nextPrayer.time) {
-            const remaining = PrayerService.getTimeUntilNextPrayer(nextPrayer.time);
-            setTimeRemaining(remaining);
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+            mountedRef.current = false;
+            requestIdRef.current += 1;
+        };
+    }, []);
+
+    useEffect(() => {
+        const handleFocus = () => loadPrayerTimes();
+        const unsubscribe = navigation.addListener('focus', handleFocus);
+
+        if (navigation.isFocused()) {
+            handleFocus();
         }
-    };
+
+        return unsubscribe;
+    }, [navigation, loadPrayerTimes]);
+
+    useEffect(() => {
+        let timeoutId;
+
+        const updateCountdown = () => {
+            if (!nextPrayer?.time) {
+                setTimeRemaining(null);
+                return;
+            }
+
+            const now = new Date();
+            const cityDate = PrayerService.getCalculationDate(now, location?.timezone);
+            if (calculationDay && getDateKey(cityDate) !== calculationDay) {
+                calculateForLocation(location, calculationMethod, asrMethod, now);
+                return;
+            }
+
+            const remaining = PrayerService.getTimeUntilNextPrayer(nextPrayer.time);
+            if (remaining.totalMilliseconds <= 0) {
+                setTimeRemaining(null);
+                calculateForLocation(location, calculationMethod, asrMethod, now);
+                return;
+            }
+
+            setTimeRemaining(remaining);
+            timeoutId = setTimeout(updateCountdown, Math.min(1000, remaining.totalMilliseconds));
+        };
+
+        updateCountdown();
+        return () => clearTimeout(timeoutId);
+    }, [
+        nextPrayer,
+        location,
+        calculationMethod,
+        asrMethod,
+        calculationDay,
+        calculateForLocation,
+    ]);
 
     const onRefresh = () => {
         setRefreshing(true);
-        loadPrayerTimes();
+        loadPrayerTimes({ showLoading: false });
+    };
+
+    const handleCalculationMethodChange = async method => {
+        if (method === calculationMethod || savingSettings) {
+            return;
+        }
+
+        setSavingSettings(true);
+        setError(null);
+        try {
+            await StorageService.saveCalculationMethod(method);
+            setCalculationMethod(method);
+            if (location) {
+                calculateForLocation(location, method, asrMethod);
+            }
+        } catch (saveError) {
+            console.error('Error saving calculation method:', saveError);
+            setError('The calculation method could not be saved.');
+        } finally {
+            setSavingSettings(false);
+        }
+    };
+
+    const handleAsrMethodChange = async method => {
+        if (method === asrMethod || savingSettings) {
+            return;
+        }
+
+        setSavingSettings(true);
+        setError(null);
+        try {
+            await StorageService.saveAsrMethod(method);
+            setAsrMethod(method);
+            if (location) {
+                calculateForLocation(location, calculationMethod, method);
+            }
+        } catch (saveError) {
+            console.error('Error saving Asr method:', saveError);
+            setError('The Asr method could not be saved.');
+        } finally {
+            setSavingSettings(false);
+        }
     };
 
     const renderPrayerTime = (englishName, time, isNext = false) => {
@@ -110,13 +245,28 @@ const PrayerTimesScreen = ({ navigation }) => {
                     <Text style={[styles.prayerNameEnglish, isNext && styles.nextPrayerTextSecondary]}>{englishName}</Text>
                 </View>
                 <Text style={[styles.prayerTime, isNext && styles.nextPrayerText]}>
-                    {PrayerService.formatTime(time)}
+                    {PrayerService.formatTime(time, true, location?.timezone)}
                 </Text>
             </View>
         );
     };
 
-    if (loading) {
+    const formatGregorianDate = () => {
+        try {
+            return new Intl.DateTimeFormat('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                ...(location?.timezone ? { timeZone: location.timezone } : {}),
+            }).format(new Date());
+        } catch (formatError) {
+            console.warn('Could not format Gregorian date.', formatError);
+            return new Date().toLocaleDateString();
+        }
+    };
+
+    if (loading && !prayerTimes && !error) {
         return (
             <Screen style={styles.container}>
                 <View style={styles.loadingContainer}>
@@ -127,42 +277,80 @@ const PrayerTimesScreen = ({ navigation }) => {
         );
     }
 
+    if (!location || !prayerTimes) {
+        return (
+            <Screen style={styles.container}>
+                <ScrollView
+                    contentContainerStyle={styles.emptyStateContainer}
+                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+                >
+                    <Text style={styles.emptyStateTitle}>Choose a location</Text>
+                    <Text style={styles.emptyStateText}>
+                        Prayer times are calculated on your device. Select a city from the offline list,
+                        or allow GPS access for your current coordinates.
+                    </Text>
+                    {error && <Text style={styles.emptyStateError}>{error}</Text>}
+                    <TouchableOpacity
+                        style={styles.primaryButton}
+                        onPress={() => navigation.navigate('CitySelection')}
+                        accessibilityRole="button"
+                        accessibilityLabel="Choose a city"
+                    >
+                        <Text style={styles.primaryButtonText}>Choose City</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={styles.secondaryButton}
+                        onPress={() => loadPrayerTimes()}
+                        accessibilityRole="button"
+                        accessibilityLabel="Try current GPS location again"
+                    >
+                        <Text style={styles.secondaryButtonText}>Try GPS Again</Text>
+                    </TouchableOpacity>
+                </ScrollView>
+            </Screen>
+        );
+    }
+
     return (
         <Screen style={styles.container}>
             <ScrollView
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+                contentContainerStyle={styles.scrollContent}
             >
-                {/* Location Header */}
                 <TouchableOpacity
                     style={styles.header}
                     onPress={() => navigation.navigate('CitySelection')}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Location: ${location.city || 'selected coordinates'}. Change location`}
                 >
                     <View>
-                        <Text style={styles.cityName}>{location?.city}</Text>
-                        <Text style={styles.countryName}>{location?.country}</Text>
+                        <Text style={styles.cityName}>{location.city || 'Selected coordinates'}</Text>
+                        <Text style={styles.countryName}>{location.country || 'Local location'}</Text>
+                        {location.timezone && (
+                            <Text style={styles.timezoneText}>{location.timezone}</Text>
+                        )}
                     </View>
                     <Text style={styles.changeLocationText}>Change</Text>
                 </TouchableOpacity>
 
-                {/* Hijri Date */}
-                {hijriDate && (
-                    <View style={styles.dateCard}>
-                        <Text style={styles.hijriDate}>{hijriDate.formatted}</Text>
-                        <Text style={styles.gregorianDate}>
-                            {new Date().toLocaleDateString('en-US', {
-                                weekday: 'long',
-                                year: 'numeric',
-                                month: 'long',
-                                day: 'numeric'
-                            })}
-                        </Text>
+                {error && (
+                    <View style={styles.errorCard}>
+                        <Text style={styles.errorText}>{error}</Text>
                     </View>
                 )}
 
-                {/* Next Prayer Countdown */}
+                {hijriDate && (
+                    <View style={styles.dateCard}>
+                        <Text style={styles.hijriDate}>{hijriDate.formatted}</Text>
+                        <Text style={styles.gregorianDate}>{formatGregorianDate()}</Text>
+                    </View>
+                )}
+
                 {nextPrayer && timeRemaining && (
                     <View style={styles.countdownCard}>
-                        <Text style={styles.countdownLabel}>Next Prayer: {PrayerService.getArabicPrayerName(nextPrayer.name)}</Text>
+                        <Text style={styles.countdownLabel}>
+                            Next Prayer: {PrayerService.getArabicPrayerName(nextPrayer.name)}
+                        </Text>
                         <Text style={styles.countdownTime}>
                             {String(timeRemaining.hours).padStart(2, '0')}:
                             {String(timeRemaining.minutes).padStart(2, '0')}:
@@ -171,17 +359,88 @@ const PrayerTimesScreen = ({ navigation }) => {
                     </View>
                 )}
 
-                {/* Prayer Times List */}
-                {prayerTimes && (
-                    <View style={styles.timesCard}>
-                        {renderPrayerTime('Fajr', prayerTimes.fajr, nextPrayer?.name === 'fajr')}
-                        {renderPrayerTime('Sunrise', prayerTimes.sunrise)}
-                        {renderPrayerTime('Dhuhr', prayerTimes.dhuhr, nextPrayer?.name === 'dhuhr')}
-                        {renderPrayerTime('Asr', prayerTimes.asr, nextPrayer?.name === 'asr')}
-                        {renderPrayerTime('Maghrib', prayerTimes.maghrib, nextPrayer?.name === 'maghrib')}
-                        {renderPrayerTime('Isha', prayerTimes.isha, nextPrayer?.name === 'isha')}
-                    </View>
-                )}
+                <View style={styles.timesCard}>
+                    {renderPrayerTime('Fajr', prayerTimes.fajr, nextPrayer?.name === 'fajr')}
+                    {renderPrayerTime('Sunrise', prayerTimes.sunrise)}
+                    {renderPrayerTime('Dhuhr', prayerTimes.dhuhr, nextPrayer?.name === 'dhuhr')}
+                    {renderPrayerTime('Asr', prayerTimes.asr, nextPrayer?.name === 'asr')}
+                    {renderPrayerTime('Maghrib', prayerTimes.maghrib, nextPrayer?.name === 'maghrib')}
+                    {renderPrayerTime('Isha', prayerTimes.isha, nextPrayer?.name === 'isha')}
+                </View>
+
+                <View style={styles.settingsCard}>
+                    <TouchableOpacity
+                        style={styles.settingsHeader}
+                        onPress={() => setSettingsExpanded(expanded => !expanded)}
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: settingsExpanded }}
+                        accessibilityLabel="Prayer calculation settings"
+                    >
+                        <View style={styles.settingsSummary}>
+                            <Text style={styles.settingsTitle}>Calculation settings</Text>
+                            <Text style={styles.settingsValue}>
+                                {PrayerService.METHOD_LABELS[calculationMethod]} · {asrMethod}
+                            </Text>
+                        </View>
+                        {savingSettings ? (
+                            <ActivityIndicator size="small" color={colors.primary} />
+                        ) : (
+                            <Text style={styles.settingsAction}>
+                                {settingsExpanded ? 'Hide' : 'Change'}
+                            </Text>
+                        )}
+                    </TouchableOpacity>
+
+                    {settingsExpanded && (
+                        <View style={styles.settingsBody}>
+                            <Text style={styles.settingLabel}>Calculation method</Text>
+                            <View style={styles.chipGrid}>
+                                {METHOD_OPTIONS.map(method => {
+                                    const selected = calculationMethod === method;
+                                    return (
+                                        <TouchableOpacity
+                                            key={method}
+                                            style={[styles.chip, selected && styles.selectedChip]}
+                                            onPress={() => handleCalculationMethodChange(method)}
+                                            disabled={savingSettings}
+                                            accessibilityRole="radio"
+                                            accessibilityState={{ checked: selected, disabled: savingSettings }}
+                                        >
+                                            <Text style={[styles.chipText, selected && styles.selectedChipText]}>
+                                                {PrayerService.METHOD_LABELS[method]}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    );
+                                })}
+                            </View>
+
+                            <Text style={[styles.settingLabel, styles.asrLabel]}>Asr method</Text>
+                            <View style={styles.chipGrid}>
+                                {ASR_OPTIONS.map(option => {
+                                    const selected = asrMethod === option.value;
+                                    return (
+                                        <TouchableOpacity
+                                            key={option.value}
+                                            style={[styles.chip, selected && styles.selectedChip]}
+                                            onPress={() => handleAsrMethodChange(option.value)}
+                                            disabled={savingSettings}
+                                            accessibilityRole="radio"
+                                            accessibilityState={{ checked: selected, disabled: savingSettings }}
+                                        >
+                                            <Text style={[styles.chipText, selected && styles.selectedChipText]}>
+                                                {option.label}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    );
+                                })}
+                            </View>
+                        </View>
+                    )}
+
+                    <Text style={styles.offlineNote}>
+                        Times are calculated locally. Compare with your mosque and choose the method it follows.
+                    </Text>
+                </View>
             </ScrollView>
         </Screen>
     );
@@ -191,6 +450,9 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: colors.backgroundAlt,
+    },
+    scrollContent: {
+        paddingBottom: spacing.xl,
     },
     loadingContainer: {
         flex: 1,
@@ -223,6 +485,12 @@ const styles = StyleSheet.create({
         fontSize: typography.fontSize.s,
         color: colors.white,
         opacity: 0.8,
+    },
+    timezoneText: {
+        fontSize: typography.fontSize.xs,
+        color: colors.white,
+        opacity: 0.7,
+        marginTop: spacing.xs,
     },
     changeLocationText: {
         color: colors.white,
@@ -319,6 +587,151 @@ const styles = StyleSheet.create({
     nextPrayerTextSecondary: {
         color: colors.primary,
         opacity: 0.7,
+    },
+    errorCard: {
+        backgroundColor: '#FDECEE',
+        borderColor: colors.error,
+        borderWidth: 1,
+        borderRadius: spacing.s,
+        marginHorizontal: spacing.m,
+        marginTop: spacing.m,
+        padding: spacing.m,
+    },
+    errorText: {
+        color: colors.error,
+        fontSize: typography.fontSize.s,
+        textAlign: 'center',
+    },
+    emptyStateContainer: {
+        flexGrow: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: spacing.xl,
+    },
+    emptyStateTitle: {
+        color: colors.primaryDark,
+        fontSize: typography.fontSize.xl,
+        fontWeight: 'bold',
+        marginBottom: spacing.s,
+    },
+    emptyStateText: {
+        color: colors.textSecondary,
+        fontSize: typography.fontSize.m,
+        lineHeight: 24,
+        textAlign: 'center',
+        marginBottom: spacing.m,
+    },
+    emptyStateError: {
+        color: colors.error,
+        fontSize: typography.fontSize.s,
+        lineHeight: 20,
+        textAlign: 'center',
+        marginBottom: spacing.l,
+    },
+    primaryButton: {
+        alignItems: 'center',
+        backgroundColor: colors.primary,
+        borderRadius: spacing.s,
+        paddingHorizontal: spacing.xl,
+        paddingVertical: spacing.m,
+        width: '100%',
+    },
+    primaryButtonText: {
+        color: colors.white,
+        fontSize: typography.fontSize.m,
+        fontWeight: 'bold',
+    },
+    secondaryButton: {
+        alignItems: 'center',
+        borderColor: colors.primary,
+        borderRadius: spacing.s,
+        borderWidth: 1,
+        marginTop: spacing.m,
+        paddingHorizontal: spacing.xl,
+        paddingVertical: spacing.m,
+        width: '100%',
+    },
+    secondaryButtonText: {
+        color: colors.primary,
+        fontSize: typography.fontSize.m,
+        fontWeight: 'bold',
+    },
+    settingsCard: {
+        backgroundColor: colors.white,
+        borderRadius: spacing.l,
+        marginHorizontal: spacing.m,
+        padding: spacing.m,
+        ...shadows.small,
+    },
+    settingsHeader: {
+        alignItems: 'center',
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+    },
+    settingsSummary: {
+        flex: 1,
+        paddingRight: spacing.m,
+    },
+    settingsTitle: {
+        color: colors.text,
+        fontSize: typography.fontSize.m,
+        fontWeight: 'bold',
+    },
+    settingsValue: {
+        color: colors.textSecondary,
+        fontSize: typography.fontSize.s,
+        marginTop: spacing.xs,
+    },
+    settingsAction: {
+        color: colors.primary,
+        fontSize: typography.fontSize.s,
+        fontWeight: 'bold',
+    },
+    settingsBody: {
+        borderTopColor: colors.border,
+        borderTopWidth: 1,
+        marginTop: spacing.m,
+        paddingTop: spacing.m,
+    },
+    settingLabel: {
+        color: colors.text,
+        fontSize: typography.fontSize.s,
+        fontWeight: 'bold',
+        marginBottom: spacing.s,
+    },
+    asrLabel: {
+        marginTop: spacing.m,
+    },
+    chipGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: spacing.s,
+    },
+    chip: {
+        backgroundColor: colors.surface,
+        borderColor: colors.border,
+        borderRadius: spacing.l,
+        borderWidth: 1,
+        paddingHorizontal: spacing.m,
+        paddingVertical: spacing.s,
+    },
+    selectedChip: {
+        backgroundColor: colors.primary,
+        borderColor: colors.primary,
+    },
+    chipText: {
+        color: colors.text,
+        fontSize: typography.fontSize.s,
+    },
+    selectedChipText: {
+        color: colors.white,
+        fontWeight: 'bold',
+    },
+    offlineNote: {
+        color: colors.textSecondary,
+        fontSize: typography.fontSize.xs,
+        lineHeight: 18,
+        marginTop: spacing.m,
     },
 });
 
