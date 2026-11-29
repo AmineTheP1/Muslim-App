@@ -25,12 +25,16 @@ const collectJavaScriptFiles = (target) => {
   );
 };
 
-describe('local-only runtime policy', () => {
-  test('application source contains no network clients or remote URLs', () => {
+describe('offline-first runtime policy', () => {
+  test('only the opt-in Habous timetable transport can make remote requests', () => {
     const violations = RUNTIME_ROOTS
       .flatMap(collectJavaScriptFiles)
       .flatMap((file) => {
         const source = fs.readFileSync(file, 'utf8');
+        if (file === path.join(APP_ROOT, 'app/services/habousFeed.js')) {
+          const urls = source.match(/https?:\/\/[^\s'"`]+/g) || [];
+          return urls.filter(url => new URL(url).origin !== 'https://www.habous.gov.ma');
+        }
         return NETWORK_PATTERNS
           .filter(({ expression }) => expression.test(source))
           .map(({ name }) => `${path.relative(APP_ROOT, file)}: ${name}`);

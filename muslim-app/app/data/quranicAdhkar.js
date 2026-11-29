@@ -61,6 +61,7 @@ const createQuranEntry = ({
     count: '1',
     description: '',
     reference: `سورة ${surah.name} · ${ayahLabel}`,
+    readerTarget: { surah, highlightGlobalNumber: ayahs[0].number },
     content: ayahs.map((ayah) => ayah.text).join('\n'),
     sourceType: 'quran',
     verseRefs: ayahs.map((ayah) => ({
@@ -525,6 +526,32 @@ export const QURANIC_ADHKAR_DATA = {
   [QURAN_RECITATIONS_CATEGORY]: quranRecitations,
   [QURAN_DUAS_CATEGORY]: quranDuas,
   [PROPHETS_DUAS_CATEGORY]: prophetsDuas,
+};
+
+const recitationsById = new Map(quranRecitations.map((entry) => [entry.id, entry]));
+
+function dailyRecitation(category, period, passage, count, practiceReference) {
+  const recitation = recitationsById.get(`quran-recitation-${passage}`);
+  if (!recitation) throw new Error(`Missing daily Quran recitation: ${passage}`);
+  return {
+    ...recitation,
+    id: `daily-${period}-${passage}`,
+    category,
+    count,
+    practiceReference,
+  };
+}
+
+const morningAndEvening = (category, period) => ['al-ikhlas', 'al-falaq', 'an-nas'].map(
+  (passage) => dailyRecitation(category, period, passage, '3', 'سنن أبي داود، حديث ٥٠٨٢')
+);
+
+export const DAILY_QURAN_RECITATIONS = {
+  'أذكار الصباح': morningAndEvening('أذكار الصباح', 'morning'),
+  'أذكار المساء': morningAndEvening('أذكار المساء', 'evening'),
+  'أذكار النوم': [
+    dailyRecitation('أذكار النوم', 'bedtime', 'ayat-al-kursi', '1', 'صحيح البخاري، حديث ٢٣١١'),
+  ],
 };
 
 export const QURANIC_ADHKAR_CATEGORY_NOTES = {

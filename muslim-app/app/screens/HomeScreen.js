@@ -1,13 +1,25 @@
 import React, { useCallback, useState } from 'react';
-import { Text, StyleSheet, TouchableOpacity, View, ScrollView } from 'react-native';
+import { Platform, Pressable, Text, StyleSheet, TouchableOpacity, View, ScrollView, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import Screen from '../components/Screen';
 import { colors, typography, spacing, shadows } from '../styles/theme';
 import StorageService from '../services/StorageService';
 import { getSurahByNumber } from '../services/QuranService';
 
+const SECTIONS = [
+    { screen: 'QuranList', title: 'القرآن الكريم', subtitle: 'Read the Holy Quran', color: colors.accent },
+    { screen: 'PrayerTimes', title: 'مواقيت الصلاة', subtitle: 'View daily prayer schedule', color: colors.primaryLight },
+    { screen: 'Adhkar', title: 'الأذكار', subtitle: 'الأذكار القرآنية وأذكار الصباح والمساء', color: colors.accent },
+    { screen: 'HadithSeerah', title: 'الحديث والسيرة', subtitle: 'Authentic hadith and prophetic biography', color: colors.accent },
+    { screen: 'AsmaUlHusna', title: 'أسماء الله الحسنى', subtitle: 'Explore the 99 Names of Allah', color: colors.accent },
+    { screen: 'Qiblah', title: 'اتجاه القبلة', subtitle: 'Find Qiblah direction', color: colors.primary },
+    { screen: 'Tasbih', title: 'عداد التسبيح', subtitle: 'Digital Tasbih Counter', color: colors.accent },
+];
+
 const HomeScreen = ({ navigation }) => {
     const [continueReading, setContinueReading] = useState(null);
+    const { width } = useWindowDimensions();
+    const wide = Platform.OS === 'web' && width >= 720;
 
     useFocusEffect(
         useCallback(() => {
@@ -54,7 +66,7 @@ const HomeScreen = ({ navigation }) => {
             edges={['top', 'left', 'right', 'bottom']}
             statusBarStyle="dark"
         >
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView showsVerticalScrollIndicator={Platform.OS === 'web'}>
                 <View style={styles.hero}>
                     <Text style={styles.heroGreeting}>السلام عليكم</Text>
                     <Text style={styles.heroTitle}>اقرأ</Text>
@@ -81,78 +93,24 @@ const HomeScreen = ({ navigation }) => {
                     </TouchableOpacity>
                 )}
 
-                <View style={styles.menu}>
-                    <TouchableOpacity
-                        style={[styles.card, styles.cardQuran]}
-                        onPress={() => navigation.navigate('QuranList')}
-                        accessibilityRole="button"
-                        accessibilityLabel="فتح القرآن الكريم"
-                    >
-                        <Text style={styles.cardTitle}>القرآن الكريم</Text>
-                        <Text style={styles.cardSubtitle}>Read the Holy Quran</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={[styles.card, styles.cardPrayer]}
-                        onPress={() => navigation.navigate('PrayerTimes')}
-                        accessibilityRole="button"
-                        accessibilityLabel="فتح مواقيت الصلاة"
-                    >
-                        <Text style={styles.cardTitle}>الصلوات</Text>
-                        <Text style={styles.cardSubtitle}>View daily prayer schedule</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={[styles.card, styles.cardAdhkar]}
-                        onPress={() => navigation.navigate('Adhkar')}
-                        accessibilityRole="button"
-                        accessibilityLabel="فتح الأذكار"
-                    >
-                        <Text style={styles.cardTitle}>الأذكار</Text>
-                        <Text style={styles.cardSubtitle}>Daily remembrances and supplications</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={[styles.card, styles.cardHadithSeerah]}
-                        onPress={() => navigation.navigate('HadithSeerah')}
-                        accessibilityRole="button"
-                        accessibilityLabel="فتح الحديث والسيرة"
-                    >
-                        <Text style={styles.cardTitle}>حديث وسيرة</Text>
-                        <Text style={styles.cardSubtitle}>Authentic hadith and prophetic biography</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={[styles.card, styles.cardAsma]}
-                        onPress={() => navigation.navigate('AsmaUlHusna')}
-                        accessibilityRole="button"
-                        accessibilityLabel="فتح أسماء الله الحسنى"
-                    >
-                        <Text style={styles.cardTitle}>أسماء الله الحسنى</Text>
-                        <Text style={styles.cardSubtitle}>Explore the 99 Names of Allah</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={[styles.card, styles.cardQiblah]}
-                        onPress={() => navigation.navigate('Qiblah')}
-                        accessibilityRole="button"
-                        accessibilityLabel="فتح اتجاه القبلة"
-                    >
-                        <Text style={styles.cardTitle}>القبلة</Text>
-                        <Text style={styles.cardSubtitle}>Find Qiblah direction</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={[styles.card, styles.cardTasbih]}
-                        onPress={() => navigation.navigate('Tasbih')}
-                        accessibilityRole="button"
-                        accessibilityLabel="فتح عداد التسبيح"
-                    >
-                        <Text style={styles.cardTitle}>التسبيح</Text>
-                        <Text style={styles.cardSubtitle}>Digital Tasbih Counter</Text>
-                    </TouchableOpacity>
-
-
+                <View style={[styles.menu, wide && styles.grid]}>
+                    {SECTIONS.map(({ screen, title, subtitle, color }) => (
+                        <Pressable
+                            key={screen}
+                            style={({ hovered, pressed, focused }) => [
+                                styles.card,
+                                { borderLeftColor: color },
+                                wide && styles.gridCard,
+                                (hovered || pressed || focused) && styles.highlightCard,
+                            ]}
+                            onPress={() => navigation.navigate(screen)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`فتح ${title}`}
+                        >
+                            <Text style={styles.cardTitle}>{title}</Text>
+                            <Text style={styles.cardSubtitle}>{subtitle}</Text>
+                        </Pressable>
+                    ))}
                 </View>
             </ScrollView>
         </Screen>
@@ -188,7 +146,16 @@ const styles = StyleSheet.create({
         marginTop: spacing.xs,
     },
     menu: {
-        flex: 1,
+        gap: spacing.m,
+        paddingBottom: spacing.m,
+    },
+    grid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+    },
+    gridCard: {
+        width: '48%',
     },
     continueCard: {
         flexDirection: 'row',
@@ -228,39 +195,12 @@ const styles = StyleSheet.create({
         backgroundColor: colors.white,
         padding: spacing.l,
         borderRadius: spacing.l,
-        marginBottom: spacing.m,
+        borderLeftWidth: 5,
         ...shadows.medium,
     },
-    cardQuran: {
-        borderLeftWidth: 5,
-        borderLeftColor: colors.accent,
+    highlightCard: {
+        backgroundColor: colors.secondary,
     },
-    cardPrayer: {
-        borderLeftWidth: 5,
-        borderLeftColor: colors.primaryLight,
-    },
-    cardAdhkar: {
-        borderLeftWidth: 5,
-        borderLeftColor: colors.accent,
-    },
-    cardHadithSeerah: {
-        borderLeftWidth: 5,
-        borderLeftColor: colors.accent,
-    },
-    cardAsma: {
-        borderLeftWidth: 5,
-        borderLeftColor: colors.accent,
-    },
-    cardQiblah: {
-        borderLeftWidth: 5,
-        borderLeftColor: colors.primary,
-    },
-    cardTasbih: {
-        borderLeftWidth: 5,
-        borderLeftColor: colors.accent,
-    },
-
-
     cardTitle: {
         fontSize: typography.fontSize.xl,
         color: colors.primaryDark,

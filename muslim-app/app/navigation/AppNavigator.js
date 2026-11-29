@@ -1,4 +1,5 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { NavigationContainer } from '@react-navigation/native';
 import HomeScreen from '../screens/HomeScreen';
@@ -29,7 +30,12 @@ const AppNavigator = () => {
                         fontWeight: 'bold',
                     },
                     headerTitleAlign: 'center',
-                    cardStyle: { backgroundColor: colors.background },
+                    cardStyle: {
+                        backgroundColor: colors.background,
+                        // Expo clips the document body. Keep the stack within the
+                        // viewport so each screen's list receives wheel events.
+                        ...Platform.select({ web: { flex: 1, minHeight: 0, overflow: 'hidden' } }),
+                    },
                 }}
             >
                 <Stack.Screen

@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../styles/theme';
@@ -27,6 +27,9 @@ const styles = StyleSheet.create({
     },
     view: {
         flex: 1,
+        ...Platform.select({
+            web: { minHeight: 0, width: '100%', maxWidth: 1000, alignSelf: 'center' },
+        }),
     },
 });
 
