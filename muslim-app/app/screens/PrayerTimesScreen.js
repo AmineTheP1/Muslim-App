@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator, Platform, Switch, TouchableOpacity } from 'react-native';
 import Screen from '../components/Screen';
+import HabousDateBrowser from '../components/HabousDateBrowser';
 import { colors, spacing, typography, shadows } from '../styles/theme';
 import PrayerService from '../services/PrayerService';
+import HabousSync from '../services/HabousSync';
 import LocationService from '../services/LocationService';
 import StorageService from '../services/StorageService';
 import { getDeviceTimeZone } from '../data/cities';
@@ -17,8 +19,66 @@ const getDateKey = date => (
     `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
 );
 
+const SYNC_MESSAGES = {
+    'waiting-wifi': 'Waiting for a confirmed Wi-Fi connection.',
+    unavailable: 'Wi-Fi detection is unavailable here. Updates are paused.',
+    syncing: 'Checking the ministry’s published timetables…',
+    current: 'Saved timetables are up to date.',
+    error: 'Update unsuccessful. Saved times are still available. The app will retry on Wi-Fi.',
+};
+
+function HabousSyncSettings({ sync }) {
+    return (
+        <View style={[styles.settingsCard, styles.syncCard]}>
+            <View style={styles.settingsHeader}>
+                <Text style={[styles.settingsTitle, styles.settingsSummary]}>Update Habous times over Wi-Fi</Text>
+                <Switch
+                    accessibilityLabel="Update Habous times over Wi-Fi"
+                    accessibilityHint="Check Morocco’s Ministry of Habous for new timetables while using the app."
+                    disabled={!sync.ready || (Platform.OS === 'web' && !sync.enabled)}
+                    value={sync.enabled}
+                    onValueChange={value => {
+                        // Storage errors are surfaced in the shared sync state.
+                        HabousSync.setEnabled(value).catch(() => {});
+                    }}
+                />
+            </View>
+            <Text style={styles.settingsValue}>
+                {Platform.OS === 'web'
+                    ? 'Wi-Fi updates are available in the installed mobile app. The ministry does not allow direct downloads from this browser preview.'
+                    : 'When enabled, the app checks the ministry directly for new Moroccan timetables while open on Wi-Fi. Saved times and local calculations work offline.'}
+            </Text>
+            {sync.enabled && SYNC_MESSAGES[sync.status] && (
+                <Text style={styles.syncStatus} accessibilityLiveRegion="polite">{SYNC_MESSAGES[sync.status]}</Text>
+            )}
+            {!!sync.lastCheckedAt && (
+                <Text style={styles.settingsValue}>
+                    Last successful check: {new Date(sync.lastCheckedAt).toLocaleString()}
+                </Text>
+            )}
+            {sync.retryOptOut ? (
+                <View>
+                    <Text style={styles.errorText} accessibilityRole="alert">
+                        Updates are paused. The off setting could not be saved, so updates may resume after restarting the app.
+                    </Text>
+                    <TouchableOpacity accessibilityRole="button" style={styles.secondaryButton}
+                        onPress={() => HabousSync.setEnabled(false)}>
+                        <Text style={styles.secondaryButtonText}>Retry saving off</Text>
+                    </TouchableOpacity>
+                </View>
+            ) : sync.settingError && (
+                <Text style={styles.errorText} accessibilityRole="alert">Could not save the Wi-Fi setting. Please try again.</Text>
+            )}
+        </View>
+    );
+}
+
 const PrayerTimesScreen = ({ navigation }) => {
+    const sync = useSyncExternalStore(HabousSync.subscribe, HabousSync.getSnapshot, HabousSync.getSnapshot);
+    const timetable = sync.timetable;
     const [prayerTimes, setPrayerTimes] = useState(null);
+    const [source, setSource] = useState(null);
+    const [displayZone, setDisplayZone] = useState(null);
     const [location, setLocation] = useState(null);
     const [hijriDate, setHijriDate] = useState(null);
     const [nextPrayer, setNextPrayer] = useState(null);
@@ -40,33 +100,19 @@ const PrayerTimesScreen = ({ navigation }) => {
         selectedAsrMethod,
         instant = new Date()
     ) => {
-        const timezone = selectedLocation.timezone;
-        const times = PrayerService.calculatePrayerTimes(
-            selectedLocation.latitude,
-            selectedLocation.longitude,
-            instant,
-            selectedMethod,
-            selectedAsrMethod,
-            timezone
+        const { times, next, source, timeZone, civilDay } = PrayerService.getSchedule(
+            selectedLocation, instant, selectedMethod, selectedAsrMethod, timetable
         );
-        const next = PrayerService.getNextPrayer(
-            selectedLocation.latitude,
-            selectedLocation.longitude,
-            instant,
-            selectedMethod,
-            selectedAsrMethod,
-            timezone
-        );
-        const cityDate = PrayerService.getCalculationDate(instant, timezone);
-
+        setSource(source);
+        setDisplayZone(timeZone);
         setPrayerTimes(times);
         setNextPrayer(next);
         setTimeRemaining(PrayerService.getTimeUntilNextPrayer(next.time));
-        setHijriDate(PrayerService.getHijriDate(instant, timezone));
-        setCalculationDay(getDateKey(cityDate));
-    }, []);
+        setHijriDate(PrayerService.getHijriDate(instant, timeZone));
+        setCalculationDay(getDateKey(civilDay));
+    }, [timetable]);
 
-    const loadPrayerTimes = useCallback(async ({ showLoading = true } = {}) => {
+    const loadPrayerTimes = useCallback(async ({ showLoading = true, requestGps = false } = {}) => {
         const requestId = ++requestIdRef.current;
         try {
             if (showLoading) {
@@ -78,6 +124,7 @@ const PrayerTimesScreen = ({ navigation }) => {
             let storageWarning = null;
 
             if (!savedLocation) {
+                if (!requestGps) return;
                 try {
                     const coordinates = await LocationService.getCurrentLocation();
                     savedLocation = {
@@ -106,7 +153,7 @@ const PrayerTimesScreen = ({ navigation }) => {
             }
 
             const [selectedMethod, selectedAsrMethod] = await Promise.all([
-                StorageService.getCalculationMethod(),
+                StorageService.getCalculationMethod(PrayerService.defaultMethodFor(savedLocation)),
                 StorageService.getAsrMethod(),
             ]);
 
@@ -161,7 +208,7 @@ const PrayerTimesScreen = ({ navigation }) => {
             }
 
             const now = new Date();
-            const cityDate = PrayerService.getCalculationDate(now, location?.timezone);
+            const cityDate = PrayerService.getCalculationDate(now, PrayerService.displayTimeZone(location, now));
             if (calculationDay && getDateKey(cityDate) !== calculationDay) {
                 calculateForLocation(location, calculationMethod, asrMethod, now);
                 return;
@@ -245,7 +292,7 @@ const PrayerTimesScreen = ({ navigation }) => {
                     <Text style={[styles.prayerNameEnglish, isNext && styles.nextPrayerTextSecondary]}>{englishName}</Text>
                 </View>
                 <Text style={[styles.prayerTime, isNext && styles.nextPrayerText]}>
-                    {PrayerService.formatTime(time, true, location?.timezone)}
+                    {PrayerService.formatTime(time, true, displayZone)}
                 </Text>
             </View>
         );
@@ -258,7 +305,7 @@ const PrayerTimesScreen = ({ navigation }) => {
                 year: 'numeric',
                 month: 'long',
                 day: 'numeric',
-                ...(location?.timezone ? { timeZone: location.timezone } : {}),
+                ...(displayZone ? { timeZone: displayZone } : {}),
             }).format(new Date());
         } catch (formatError) {
             console.warn('Could not format Gregorian date.', formatError);
@@ -286,8 +333,7 @@ const PrayerTimesScreen = ({ navigation }) => {
                 >
                     <Text style={styles.emptyStateTitle}>Choose a location</Text>
                     <Text style={styles.emptyStateText}>
-                        Prayer times are calculated on your device. Select a city from the offline list,
-                        or allow GPS access for your current coordinates.
+                        Choose a city to use its offline timetable. GPS uses a local calculation for your coordinates.
                     </Text>
                     {error && <Text style={styles.emptyStateError}>{error}</Text>}
                     <TouchableOpacity
@@ -300,12 +346,13 @@ const PrayerTimesScreen = ({ navigation }) => {
                     </TouchableOpacity>
                     <TouchableOpacity
                         style={styles.secondaryButton}
-                        onPress={() => loadPrayerTimes()}
+                        onPress={() => loadPrayerTimes({ requestGps: true })}
                         accessibilityRole="button"
-                        accessibilityLabel="Try current GPS location again"
+                        accessibilityLabel="Use current GPS location"
                     >
-                        <Text style={styles.secondaryButtonText}>Try GPS Again</Text>
+                        <Text style={styles.secondaryButtonText}>Use GPS</Text>
                     </TouchableOpacity>
+                    <HabousSyncSettings sync={sync} />
                 </ScrollView>
             </Screen>
         );
@@ -327,7 +374,7 @@ const PrayerTimesScreen = ({ navigation }) => {
                         <Text style={styles.cityName}>{location.city || 'Selected coordinates'}</Text>
                         <Text style={styles.countryName}>{location.country || 'Local location'}</Text>
                         {location.timezone && (
-                            <Text style={styles.timezoneText}>{location.timezone}</Text>
+                            <Text style={styles.timezoneText}>{displayZone === 'UTC' ? 'GMT' : displayZone}</Text>
                         )}
                     </View>
                     <Text style={styles.changeLocationText}>Change</Text>
@@ -343,13 +390,18 @@ const PrayerTimesScreen = ({ navigation }) => {
                     <View style={styles.dateCard}>
                         <Text style={styles.hijriDate}>{hijriDate.formatted}</Text>
                         <Text style={styles.gregorianDate}>{formatGregorianDate()}</Text>
+                        <Text style={styles.offlineNote}>
+                            {source === 'habous' ? 'Habous · Official city timetable' : 'Calculated on this device'}
+                        </Text>
                     </View>
                 )}
 
                 {nextPrayer && timeRemaining && (
                     <View style={styles.countdownCard}>
                         <Text style={styles.countdownLabel}>
-                            Next Prayer: {PrayerService.getArabicPrayerName(nextPrayer.name)}
+                            {nextPrayer.tomorrow ? 'Tomorrow' : 'Next prayer'} · {PrayerService.getArabicPrayerName(nextPrayer.name)}
+                            {' · '}{PrayerService.formatTime(nextPrayer.time, true, displayZone)}
+                            {nextPrayer.source !== source && (nextPrayer.source === 'habous' ? ' (Habous)' : ' (calculated)')}
                         </Text>
                         <Text style={styles.countdownTime}>
                             {String(timeRemaining.hours).padStart(2, '0')}:
@@ -360,13 +412,17 @@ const PrayerTimesScreen = ({ navigation }) => {
                 )}
 
                 <View style={styles.timesCard}>
-                    {renderPrayerTime('Fajr', prayerTimes.fajr, nextPrayer?.name === 'fajr')}
+                    {renderPrayerTime('Fajr', prayerTimes.fajr, nextPrayer?.name === 'fajr' && !nextPrayer.tomorrow)}
                     {renderPrayerTime('Sunrise', prayerTimes.sunrise)}
                     {renderPrayerTime('Dhuhr', prayerTimes.dhuhr, nextPrayer?.name === 'dhuhr')}
                     {renderPrayerTime('Asr', prayerTimes.asr, nextPrayer?.name === 'asr')}
                     {renderPrayerTime('Maghrib', prayerTimes.maghrib, nextPrayer?.name === 'maghrib')}
                     {renderPrayerTime('Isha', prayerTimes.isha, nextPrayer?.name === 'isha')}
                 </View>
+
+                {location.country === 'Morocco' && (
+                    <HabousDateBrowser key={location.city} city={location.city} days={timetable.cities[location.city]?.days} />
+                )}
 
                 <View style={styles.settingsCard}>
                     <TouchableOpacity
@@ -377,7 +433,7 @@ const PrayerTimesScreen = ({ navigation }) => {
                         accessibilityLabel="Prayer calculation settings"
                     >
                         <View style={styles.settingsSummary}>
-                            <Text style={styles.settingsTitle}>Calculation settings</Text>
+                            <Text style={styles.settingsTitle}>{source === 'habous' ? 'Fallback calculation settings' : 'Calculation settings'}</Text>
                             <Text style={styles.settingsValue}>
                                 {PrayerService.METHOD_LABELS[calculationMethod]} · {asrMethod}
                             </Text>
@@ -438,9 +494,12 @@ const PrayerTimesScreen = ({ navigation }) => {
                     )}
 
                     <Text style={styles.offlineNote}>
-                        Times are calculated locally. Compare with your mosque and choose the method it follows.
+                        {source === 'habous'
+                            ? 'This official city timetable is saved on your device. Settings apply only to calculated dates.'
+                            : 'No official timetable is saved for this location and date. These times use the selected calculation method.'}
                     </Text>
                 </View>
+                <HabousSyncSettings sync={sync} />
             </ScrollView>
         </Screen>
     );
@@ -667,6 +726,15 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         flexDirection: 'row',
         justifyContent: 'space-between',
+    },
+    syncCard: {
+        alignSelf: 'stretch',
+        marginTop: spacing.m,
+    },
+    syncStatus: {
+        color: colors.primaryDark,
+        marginTop: spacing.s,
+        fontSize: typography.fontSize.s,
     },
     settingsSummary: {
         flex: 1,

@@ -12,6 +12,7 @@ const KEYS = {
 };
 
 const VALID_CALCULATION_METHODS = new Set([
+    'MOROCCO',
     'MWL',
     'ISNA',
     'EGYPT',
@@ -123,10 +124,10 @@ class StorageService {
     /**
      * Get calculation method
      */
-    static async getCalculationMethod() {
+    static async getCalculationMethod(defaultMethod = 'MWL') {
         try {
             const method = await AsyncStorage.getItem(KEYS.CALCULATION_METHOD);
-            return VALID_CALCULATION_METHODS.has(method) ? method : 'MWL';
+            return VALID_CALCULATION_METHODS.has(method) ? method : defaultMethod;
         } catch (error) {
             console.error('Error getting calculation method:', error);
             throw error;

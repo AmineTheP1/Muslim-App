@@ -2,7 +2,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -55,7 +54,7 @@ const clampRemaining = (value, maximum) => {
   return Math.min(maximum, Math.max(0, Math.round(number)));
 };
 
-const AdhkarScreen = () => {
+const AdhkarScreen = ({ navigation }) => {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState(CATEGORIES[0]?.key);
   const [progress, setProgress] = useState(createDefaultProgress);
@@ -149,6 +148,7 @@ const AdhkarScreen = () => {
         item.arabic,
         item.description,
         item.reference,
+        item.practiceReference,
         item.category,
       ].filter(Boolean);
 
@@ -255,6 +255,19 @@ const AdhkarScreen = () => {
             <Text style={styles.referenceText}>
               المرجع: {item.reference}
             </Text>
+            {!!item.practiceReference && (
+              <Text style={styles.referenceText}>مصدر القراءة: {item.practiceReference}</Text>
+            )}
+            {item.readerTarget && (
+              <TouchableOpacity
+                style={styles.readerLink}
+                accessibilityRole="button"
+                accessibilityLabel={`فتح ${item.reference} في المصحف`}
+                onPress={() => navigation.navigate('QuranReader', item.readerTarget)}
+              >
+                <Text style={styles.readerLinkText}>فتح في المصحف</Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
 
@@ -348,8 +361,7 @@ const AdhkarScreen = () => {
   const categoryNote = ADHKAR_CATEGORY_NOTES[category];
   const hasRecordedProgress = categoryProgress.completedSteps > 0;
 
-  return (
-    <Screen style={styles.container} statusBarStyle="light">
+  const header = (
       <View style={styles.header}>
         <Text style={styles.title} accessibilityRole="header">
           الأذكار
@@ -408,20 +420,17 @@ const AdhkarScreen = () => {
           accessibilityHint="يمكنك البحث بكلمة من الذكر أو باسم السورة"
         />
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.tabs}
-          contentContainerStyle={styles.tabsContent}
-          keyboardShouldPersistTaps="handled"
-        >
+        <View style={styles.tabs}>
           {CATEGORIES.map((item) => {
             const isSelected = category === item.key;
 
             return (
               <TouchableOpacity
                 key={item.key}
-                onPress={() => setCategory(item.key)}
+                onPress={() => {
+                  setCategory(item.key);
+                  setQuery('');
+                }}
                 style={[styles.tab, isSelected && styles.tabActive]}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: isSelected }}
@@ -446,7 +455,7 @@ const AdhkarScreen = () => {
               </TouchableOpacity>
             );
           })}
-        </ScrollView>
+        </View>
 
         {!!categoryNote && (
           <View style={styles.categoryNote}>
@@ -475,16 +484,17 @@ const AdhkarScreen = () => {
           </Text>
         </TouchableOpacity>
       </View>
+  );
 
+  return (
+    <Screen style={styles.container} statusBarStyle="light">
       <FlatList
         data={filtered}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
+        ListHeaderComponent={header}
         ListEmptyComponent={renderEmpty}
-        contentContainerStyle={[
-          styles.list,
-          filtered.length === 0 && styles.emptyList,
-        ]}
+        contentContainerStyle={styles.list}
         initialNumToRender={8}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
@@ -502,6 +512,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.m,
     paddingTop: spacing.m,
     paddingBottom: spacing.s,
+    marginBottom: spacing.m,
     borderBottomLeftRadius: spacing.l,
     borderBottomRightRadius: spacing.l,
     ...shadows.medium,
@@ -588,10 +599,9 @@ const styles = StyleSheet.create({
   },
   tabs: {
     marginTop: spacing.s,
-  },
-  tabsContent: {
-    gap: spacing.s,
-    paddingHorizontal: 1,
+    flexDirection: 'row-reverse',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
   },
   tab: {
     minHeight: 42,
@@ -670,17 +680,13 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.42)',
   },
   list: {
-    padding: spacing.m,
     paddingBottom: spacing.xxl,
-  },
-  emptyList: {
-    flexGrow: 1,
-    justifyContent: 'center',
   },
   card: {
     backgroundColor: colors.white,
     padding: spacing.m,
     marginBottom: spacing.m,
+    marginHorizontal: spacing.m,
     borderRadius: spacing.l,
     borderWidth: 1,
     borderColor: colors.border,
@@ -775,6 +781,16 @@ const styles = StyleSheet.create({
     fontWeight: typography.weight.medium,
     textAlign: 'right',
     writingDirection: 'rtl',
+  },
+  readerLink: {
+    alignSelf: 'flex-end',
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  readerLinkText: {
+    color: colors.primaryDark,
+    fontWeight: typography.weight.bold,
+    textDecorationLine: 'underline',
   },
   arabic: {
     fontSize: typography.fontSize.xl,

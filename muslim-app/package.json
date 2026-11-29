@@ -1,12 +1,12 @@
 {
   "name": "muslim-app",
-  "version": "1.1.0",
+  "version": "1.2.1",
   "main": "index.js",
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web",
+    "web": "expo start --web --localhost",
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
     "validate": "npm test && npx expo export --platform web --output-dir dist-validation"
@@ -20,8 +20,10 @@
     "expo": "~54.0.25",
     "expo-asset": "~12.0.10",
     "expo-location": "~19.0.7",
+    "expo-network": "~8.0.7",
     "expo-sqlite": "~16.0.9",
     "expo-status-bar": "~3.0.8",
+    "js-sha256": "0.11.1",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-native": "0.81.5",

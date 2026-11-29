@@ -1,7 +1,19 @@
 import { Coordinates, CalculationMethod, PrayerTimes, Madhab, Qibla } from 'adhan';
+import habous from '../data/habousTimes.json';
+
+const TABLE_COLUMNS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+// Moroccan decree 2.26.530 restored GMT at 02:00 local on 20 September 2026.
+const MOROCCO_GMT_FROM = Date.UTC(2026, 8, 20, 1);
+
+const civilDayKey = day => [
+    day.getFullYear(),
+    String(day.getMonth() + 1).padStart(2, '0'),
+    String(day.getDate()).padStart(2, '0'),
+].join('-');
 
 class PrayerService {
     static METHODS = {
+        MOROCCO: 'Other',
         MWL: 'MuslimWorldLeague',
         ISNA: 'NorthAmerica',
         EGYPT: 'Egyptian',
@@ -16,6 +28,7 @@ class PrayerService {
     };
 
     static METHOD_LABELS = {
+        MOROCCO: 'Morocco (19° / 17°)',
         MWL: 'Muslim World League',
         ISNA: 'ISNA (North America)',
         EGYPT: 'Egyptian Authority',
@@ -30,6 +43,11 @@ class PrayerService {
     };
 
     static DEFAULT_METHOD = 'MWL';
+
+    static defaultMethodFor(location) {
+        return location.country === 'Morocco' || location.timezone === 'Africa/Casablanca'
+            ? 'MOROCCO' : this.DEFAULT_METHOD;
+    }
 
     static DEFAULT_ASR_METHOD = 'Standard';
 
@@ -60,6 +78,13 @@ class PrayerService {
         }
 
         const params = factory();
+        if (normalizedMethod === 'MOROCCO') {
+            params.fajrAngle = 19;
+            params.ishaAngle = 17;
+            // Median differences from the Casablanca October 2026 Habous rows.
+            // Used for estimates only. Published rows always take precedence.
+            Object.assign(params.adjustments, { sunrise: -3, dhuhr: 5, asr: 1, maghrib: 5 });
+        }
         params.madhab = asrMethod === 'Hanafi' ? Madhab.Hanafi : Madhab.Shafi;
         return params;
     }
@@ -163,9 +188,45 @@ class PrayerService {
         return prayerTimes.currentPrayer(date);
     }
 
-    /**
-     * Get next prayer name and time
-     */
+    static displayTimeZone(location, instant) {
+        if (location.timezone === 'Africa/Casablanca' && instant.getTime() >= MOROCCO_GMT_FROM) {
+            return 'UTC';
+        }
+        return location.timezone;
+    }
+
+    static dailySchedule(location, civilDay, methodName, asrMethod, timetable = habous) {
+        const dayKey = civilDayKey(civilDay);
+        const row = location.country === 'Morocco' && timetable.cities[location.city]?.days?.[dayKey];
+        if (row) {
+            const times = Object.fromEntries(TABLE_COLUMNS.map((name, index) => [
+                name, new Date(dayKey + 'T' + row[index] + ':00Z'),
+            ]));
+            return { times, source: 'habous' };
+        }
+
+        const { prayerTimes } = this.buildPrayerTimes(
+            location.latitude, location.longitude, civilDay, methodName ?? this.defaultMethodFor(location), asrMethod
+        );
+        return { times: prayerTimes, source: 'calculated' };
+    }
+
+    static getSchedule(location, instant = new Date(), methodName, asrMethod, timetable = habous) {
+        const timeZone = this.displayTimeZone(location, instant);
+        const civilDay = this.getCalculationDate(instant, timeZone);
+        const today = this.dailySchedule(location, civilDay, methodName, asrMethod, timetable);
+        const name = this.PRAYER_ORDER.find(key => today.times[key] > instant);
+        let next;
+        if (name) {
+            next = { name, time: today.times[name], tomorrow: false, source: today.source };
+        } else {
+            const tomorrow = new Date(civilDay.getFullYear(), civilDay.getMonth(), civilDay.getDate() + 1, 12);
+            const schedule = this.dailySchedule(location, tomorrow, methodName, asrMethod, timetable);
+            next = { name: 'fajr', time: schedule.times.fajr, tomorrow: true, source: schedule.source };
+        }
+        return { ...today, next, civilDay, timeZone };
+    }
+
     static getNextPrayer(
         latitude,
         longitude,
@@ -174,49 +235,10 @@ class PrayerService {
         asrMethod = this.DEFAULT_ASR_METHOD,
         timeZone
     ) {
-        const calculationDate = this.getCalculationDate(date, timeZone);
-        const { prayerTimes } = this.buildPrayerTimes(
-            latitude,
-            longitude,
-            calculationDate,
-            methodName,
-            asrMethod
+        const { next } = this.getSchedule(
+            { latitude, longitude, timezone: timeZone }, date, methodName, asrMethod
         );
-        const nextName = this.PRAYER_ORDER.find(name => {
-            const prayerTime = prayerTimes[name];
-            return prayerTime instanceof Date &&
-                !Number.isNaN(prayerTime.getTime()) &&
-                prayerTime.getTime() > date.getTime();
-        });
-
-        if (nextName) {
-            return {
-                name: nextName,
-                time: prayerTimes[nextName],
-            };
-        }
-
-        const tomorrow = new Date(
-            calculationDate.getFullYear(),
-            calculationDate.getMonth(),
-            calculationDate.getDate() + 1,
-            12,
-            0,
-            0,
-            0
-        );
-        const { prayerTimes: tomorrowPrayerTimes } = this.buildPrayerTimes(
-            latitude,
-            longitude,
-            tomorrow,
-            methodName,
-            asrMethod
-        );
-
-        return {
-            name: 'fajr',
-            time: tomorrowPrayerTimes.fajr,
-        };
+        return { name: next.name, time: next.time };
     }
 
     /**

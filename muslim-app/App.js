@@ -9,7 +9,8 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AppNavigator from './app/navigation/AppNavigator';
-import { initDatabase } from './app/database/db';
+import { getSurahs } from './app/services/QuranService';
+import HabousSync from './app/services/HabousSync';
 import { colors, spacing, typography } from './app/styles/theme';
 
 export default function App() {
@@ -19,7 +20,7 @@ export default function App() {
     setDatabaseStatus('loading');
 
     try {
-      await initDatabase();
+      await getSurahs();
       setDatabaseStatus('ready');
     } catch (error) {
       setDatabaseStatus('error');
@@ -29,6 +30,8 @@ export default function App() {
   useEffect(() => {
     initialize();
   }, [initialize]);
+
+  useEffect(() => HabousSync.start(), []);
 
   return (
     <SafeAreaProvider>

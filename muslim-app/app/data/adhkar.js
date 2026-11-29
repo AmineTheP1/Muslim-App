@@ -1,4 +1,5 @@
 import {
+    DAILY_QURAN_RECITATIONS,
     QURANIC_ADHKAR_CATEGORY_NOTES,
     QURANIC_ADHKAR_DATA,
 } from './quranicAdhkar';
@@ -914,6 +915,18 @@ const LEGACY_ADHKAR_DATA = {
 export const ADHKAR_DATA = {
     ...LEGACY_ADHKAR_DATA,
     ...QURANIC_ADHKAR_DATA,
+    ...Object.fromEntries(Object.entries(DAILY_QURAN_RECITATIONS).map(([category, recitations]) => [
+        category,
+        [
+            ...recitations,
+            // Keep the IDs used by earlier installations for saved progress.
+            ...LEGACY_ADHKAR_DATA[category].map((entry, index) => ({
+                ...entry,
+                id: `${category}_${index}`,
+                title: `${category} · ${index + 1}`,
+            })),
+        ],
+    ])),
 };
 
 export const ADHKAR_CATEGORY_NOTES = QURANIC_ADHKAR_CATEGORY_NOTES;
